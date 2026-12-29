@@ -1,0 +1,2590 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>intercept · MITM AI proxy console</title>
+<meta name="description" content="Schema, routing and live traffic console for a man-in-the-middle API proxy that fronts any AI model with proxy models.">
+<style>
+:root{
+  --ink-950:#04060a; --ink-900:#080b11; --ink-850:#0c1118; --ink-800:#111823;
+  --ink-700:#1a2330; --ink-600:#26313f; --signal:#35e0c8;
+  --text:#d5dee8; --muted:#8593a3; --dim:#5b6a7a; --white:#f3f8fc;
+}
+*{box-sizing:border-box}
+html{color-scheme:dark}
+body{margin:0;background:var(--ink-950);color:var(--text);font-size:14px;line-height:1.5;
+  font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+::selection{background:rgba(53,224,200,.28)}
+h1,h2,h3{margin:0;letter-spacing:-.02em}
+p{margin:0}
+a{color:inherit;text-decoration:none}
+.mono,code,pre,.pill,.num{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+
+.grid-backdrop{min-height:100vh;
+  background-image:
+    radial-gradient(circle at 12% 0%,rgba(53,224,200,.09),transparent 42%),
+    radial-gradient(circle at 88% 4%,rgba(99,132,255,.10),transparent 46%),
+    linear-gradient(rgba(255,255,255,.022) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,.022) 1px,transparent 1px);
+  background-size:100% 100%,100% 100%,56px 56px,56px 56px}
+.shell{max-width:1560px;margin:0 auto;display:flex;gap:32px;padding:32px}
+
+/* ---------- sidebar ---------- */
+.sidebar{flex:0 0 252px;display:flex;flex-direction:column;gap:18px;position:sticky;top:32px;height:calc(100vh - 64px)}
+.brand{display:flex;align-items:center;gap:10px}
+.brand-mark{display:grid;place-items:center;width:36px;height:36px;border-radius:12px;color:var(--signal);
+  border:1px solid rgba(53,224,200,.4);background:rgba(53,224,200,.1);animation:pulse-ring 2s infinite}
+.brand-name{font-size:14px;font-weight:600;color:#fff;line-height:1.1}
+.brand-tag{margin-top:2px;font-size:9.5px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--dim)}
+.nav{display:flex;flex-direction:column;gap:5px}
+.nav a{display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:12px;border:1px solid transparent;color:var(--muted);transition:.15s}
+.nav a svg{width:16px;height:16px;flex:0 0 auto;color:var(--dim);transition:.15s}
+.nav a:hover{border-color:var(--ink-700);background:rgba(12,17,24,.9);color:#dbe5ef}
+.nav a:hover svg{color:#93a3b3}
+.nav a.active{border-color:rgba(53,224,200,.4);background:rgba(53,224,200,.08);color:#fff}
+.nav a.active svg{color:var(--signal)}
+.nav-label{font-size:13px;font-weight:500;line-height:1.2}
+.nav-hint{font-size:10px;color:var(--dim);line-height:1.3}
+.side-card{margin-top:auto;padding:14px;border-radius:12px;border:1px solid rgba(26,35,48,.8);background:rgba(12,17,24,.6)}
+.side-card h4{margin:0 0 8px;font-size:9.5px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--dim)}
+.side-card .mono{font-size:10.5px;color:#a9b7c5;line-height:1.7}
+.side-card p{margin-top:9px;font-size:10px;color:var(--dim);line-height:1.5}
+
+/* ---------- layout helpers ---------- */
+.main{min-width:0;flex:1;padding-bottom:40px;display:flex;flex-direction:column;gap:24px}
+.stack{display:flex;flex-direction:column;gap:16px}
+.stack-sm{display:flex;flex-direction:column;gap:8px}
+.stack-lg{display:flex;flex-direction:column;gap:24px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row-end{align-items:flex-end}
+.between{justify-content:space-between}
+.grow{flex:1;min-width:0}
+.cols-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cols-main{display:grid;grid-template-columns:1fr 1.05fr;gap:20px}
+.cols-split{display:grid;grid-template-columns:1.1fr 1fr;gap:20px}
+.grid-stats{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.mt8{margin-top:8px}.mt12{margin-top:12px}.mt16{margin-top:16px}.mt20{margin-top:20px}
+.divider{border-top:1px solid rgba(26,35,48,.7);padding-top:18px;margin-top:18px}
+
+/* ---------- typography ---------- */
+.kicker{font-size:10px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:rgba(53,224,200,.8)}
+.page-title{margin-top:8px;font-size:26px;font-weight:600;color:#fff}
+.page-title .sep{color:var(--dim)}
+.page-sub{margin-top:8px;max-width:820px;font-size:13px;line-height:1.7;color:var(--muted)}
+.h-page{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between}
+.small{font-size:11.5px}
+.tiny{font-size:10.5px}
+.dim{color:var(--dim)}
+.muted{color:var(--muted)}
+.white{color:#fff}
+.strong{font-weight:600;color:#e8f0f8}
+.signal{color:var(--signal)}
+
+/* ---------- panels ---------- */
+.panel{border:1px solid rgba(26,35,48,.85);background:rgba(12,17,24,.8);border-radius:16px;
+  box-shadow:0 18px 45px -30px rgba(0,0,0,.9);backdrop-filter:blur(8px);overflow:hidden}
+.panel.accent{border-color:rgba(53,224,200,.32)}
+.panel-head{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;justify-content:space-between;
+  padding:15px 20px;border-bottom:1px solid rgba(26,35,48,.7)}
+.panel-title{font-size:13px;font-weight:600;color:#eaf2f9}
+.panel-sub{margin-top:3px;font-size:11.5px;color:var(--dim)}
+.panel-body{padding:20px}
+.panel-body.flush{padding:0}
+.stat{padding:15px 16px;border-radius:16px;border:1px solid rgba(26,35,48,.85);background:rgba(12,17,24,.8)}
+.stat-label{font-size:9.5px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--dim)}
+.stat-value{margin-top:8px;font-size:23px;font-weight:600;letter-spacing:-.02em;color:var(--white)}
+.stat-hint{margin-top:4px;font-size:10.5px;color:var(--dim)}
+
+/* ---------- badges, pills, dots ---------- */
+.badge{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:6px;border:1px solid var(--ink-600);
+  background:rgba(17,24,35,.7);color:var(--muted);font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap}
+.badge.signal{border-color:rgba(53,224,200,.32);background:rgba(53,224,200,.1);color:var(--signal)}
+.badge.green{border-color:rgba(16,185,129,.3);background:rgba(16,185,129,.1);color:#6ee7b7}
+.badge.amber{border-color:rgba(245,158,11,.3);background:rgba(245,158,11,.1);color:#fcd34d}
+.badge.rose{border-color:rgba(244,63,94,.3);background:rgba(244,63,94,.1);color:#fda4af}
+.badge.violet{border-color:rgba(139,92,246,.3);background:rgba(139,92,246,.1);color:#c4b5fd}
+.badge.blue{border-color:rgba(56,189,248,.3);background:rgba(56,189,248,.1);color:#7dd3fc}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 8px;border-radius:6px;border:1px solid var(--ink-600);
+  background:rgba(8,11,17,.75);color:#b9c7d5;font-size:10.5px;white-space:nowrap}
+.pill.off{border-color:var(--ink-700);background:rgba(8,11,17,.35);color:#4a5867;text-decoration:line-through}
+.pill.sm{padding:1px 6px;font-size:9.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
+.arrow{color:var(--dim)}
+.dot{width:6px;height:6px;border-radius:50%;flex:0 0 auto;background:var(--dim)}
+.dot.green{background:#34d399}.dot.amber{background:#fbbf24}.dot.blue{background:#38bdf8}.dot.rose{background:#fb7185}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+
+/* ---------- buttons / inputs ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:8px 14px;border-radius:9px;
+  font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;cursor:pointer;transition:.15s;
+  border:1px solid var(--ink-600);background:rgba(17,24,35,.6);color:#cbd7e3;font-family:inherit}
+.btn:hover{border-color:#4a5a6d;color:#fff}
+.btn.primary{background:var(--signal);border-color:transparent;color:#04060a}
+.btn.primary:hover{background:#5ff0dc}
+.btn.danger{border-color:rgba(244,63,94,.3);background:rgba(244,63,94,.1);color:#fda4af;padding:6px 12px;font-size:10.5px}
+.btn.danger:hover{border-color:rgba(244,63,94,.6);color:#fecdd3}
+.btn.sm{padding:5px 10px;font-size:10px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.link{color:var(--signal);font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;cursor:pointer}
+.link:hover{color:#5ff0dc}
+.input,select,textarea{width:100%;padding:8px 11px;border-radius:9px;border:1px solid var(--ink-700);
+  background:rgba(8,11,17,.9);color:#e6eef7;font-size:12.5px;font-family:inherit;outline:none;transition:.15s}
+.input:focus,select:focus,textarea:focus{border-color:rgba(53,224,200,.6);box-shadow:0 0 0 2px rgba(53,224,200,.14)}
+textarea{resize:vertical;line-height:1.6}
+textarea.mono,input.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px}
+.input.tiny{width:58px;padding:4px 6px;text-align:center;font-size:11px}
+.input.auto{width:auto}
+.label{display:block;margin-bottom:6px;font-size:9.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
+.field{margin-bottom:12px}
+.hint{margin-top:6px;font-size:10.5px;color:var(--dim);line-height:1.5}
+select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,#5b6a7a 50%),linear-gradient(135deg,#5b6a7a 50%,transparent 50%);
+  background-position:calc(100% - 16px) 52%,calc(100% - 11px) 52%;background-size:5px 5px,5px 5px;background-repeat:no-repeat;padding-right:30px}
+
+/* ---------- tables ---------- */
+.table{width:100%;border-collapse:collapse;font-size:11.5px}
+.table th{padding:9px 12px;text-align:left;font-size:9.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--dim);border-bottom:1px solid rgba(26,35,48,.6);white-space:nowrap}
+.table td{padding:9px 12px;border-bottom:1px solid rgba(26,35,48,.45);vertical-align:middle}
+.table tr:last-child td{border-bottom:none}
+.table tr.clickable{cursor:pointer}
+.table tr.clickable:hover{background:rgba(17,24,35,.6)}
+.table tr.selected{background:rgba(53,224,200,.07)}
+.table .right{text-align:right}
+.table-scroll{max-height:70vh;overflow:auto}
+.table-scroll thead th{position:sticky;top:0;z-index:2;background:rgba(12,17,24,.97);backdrop-filter:blur(6px)}
+
+/* ---------- code, alerts, misc ---------- */
+pre.code{margin:0;padding:16px;border-radius:12px;border:1px solid rgba(26,35,48,.8);background:rgba(4,6,10,.8);
+  color:#b9c7d5;font-size:11.5px;line-height:1.65;overflow:auto;max-height:420px;white-space:pre-wrap;word-break:break-word}
+pre.code.tall{max-height:520px}
+.alert{padding:12px 16px;border-radius:12px;font-size:12px;line-height:1.6}
+.alert.error{border:1px solid rgba(244,63,94,.4);background:rgba(244,63,94,.1);color:#fecdd3}
+.alert.ok{border:1px solid rgba(16,185,129,.4);background:rgba(16,185,129,.1);color:#a7f3d0}
+.alert.info{border:1px solid rgba(56,189,248,.35);background:rgba(56,189,248,.08);color:#bae6fd}
+.kv{padding:8px 12px;border-radius:9px;border:1px solid rgba(26,35,48,.7);background:rgba(8,11,17,.55)}
+.kv-label{font-size:9.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
+.kv-value{margin-top:2px;font-size:11px;color:#b9c7d5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.list-divide>*+*{border-top:1px solid rgba(26,35,48,.6)}
+.attempt{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 10px;border-radius:9px;
+  border:1px solid rgba(26,35,48,.7);background:rgba(8,11,17,.6)}
+.attempt .err{width:100%;font-size:10.5px;color:rgba(253,164,175,.85);font-family:ui-monospace,Menlo,monospace;word-break:break-word}
+.notes{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:5px}
+.notes li{display:flex;gap:8px;font-size:11.5px;color:var(--muted)}
+.notes li::before{content:"";flex:0 0 auto;width:4px;height:4px;border-radius:50%;background:var(--signal);margin-top:7px}
+.chip{border:1px solid var(--ink-700);background:rgba(8,11,17,.6);border-radius:6px;padding:4px 8px;font-size:10.5px;
+  color:var(--muted);cursor:pointer;font-family:inherit}
+.chip:hover{border-color:rgba(53,224,200,.4);color:#dbe5ef}
+.empty{padding:44px 20px;text-align:center;color:var(--dim);font-size:12.5px}
+.empty .strong{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+.pipe{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;list-style:none;margin:0;padding:0}
+.pipe li{padding:10px 12px;border-radius:12px;border:1px solid rgba(26,35,48,.7);background:rgba(8,11,17,.6)}
+.pipe .n{font-size:10px;color:rgba(53,224,200,.8);font-family:ui-monospace,Menlo,monospace}
+.pipe .t{font-size:11.5px;font-weight:600;color:#dbe5ef;margin-left:6px}
+.pipe .d{margin-top:4px;font-size:10px;color:var(--dim);font-family:ui-monospace,Menlo,monospace;word-break:break-word}
+.node{flex:1;min-width:0;padding:16px;border-radius:16px;border:1px solid rgba(26,35,48,.85);background:rgba(12,17,24,.7)}
+.node.accent{border-color:rgba(53,224,200,.4);background:rgba(53,224,200,.06);box-shadow:0 0 60px -30px rgba(53,224,200,.7)}
+.node .step{font-size:10px;letter-spacing:.2em;color:var(--dim);font-family:ui-monospace,Menlo,monospace}
+.node h3{margin-top:10px;font-size:13px;font-weight:600;color:#fff}
+.node p{margin-top:6px;font-size:11.5px;line-height:1.65;color:var(--muted)}
+.node .meta{margin-top:12px;font-size:10.5px;color:var(--dim);font-family:ui-monospace,Menlo,monospace;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.node .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.node .tags span{padding:1px 6px;border-radius:4px;border:1px solid var(--ink-700);background:rgba(8,11,17,.7);
+  font-size:9.5px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.topology{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.topology .chev{color:var(--dim);display:grid;place-items:center}
+.answer{padding:16px;border-radius:12px;border:1px solid rgba(26,35,48,.8);background:rgba(8,11,17,.6)}
+.answer .who{font-size:9.5px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--dim)}
+.answer .text{margin-top:8px;font-size:13px;line-height:1.75;color:#dbe5ef;white-space:pre-wrap;word-break:break-word}
+.scroll-thin{scrollbar-width:thin;scrollbar-color:var(--ink-600) transparent}
+.scroll-thin::-webkit-scrollbar{width:8px;height:8px}
+.scroll-thin::-webkit-scrollbar-thumb{background:var(--ink-600);border-radius:999px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+@keyframes pulse-ring{
+  0%{box-shadow:0 0 0 0 rgba(53,224,200,.35)}
+  70%{box-shadow:0 0 0 10px rgba(53,224,200,0)}
+  100%{box-shadow:0 0 0 0 rgba(53,224,200,0)}
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spinner{width:12px;height:12px;border-radius:50%;border:2px solid rgba(4,6,10,.35);border-top-color:#04060a;animation:spin .7s linear infinite}
+
+@media(max-width:1280px){
+  .grid-stats{grid-template-columns:repeat(3,1fr)}
+  .pipe{grid-template-columns:repeat(3,1fr)}
+  .grid-4{grid-template-columns:repeat(2,1fr)}
+  .cols-main,.cols-split,.grid-2{grid-template-columns:1fr}
+}
+@media(max-width:1024px){
+  .shell{flex-direction:column;gap:20px;padding:20px 16px}
+  .sidebar{position:static;height:auto;flex:none;width:100%}
+  .nav{flex-direction:row;overflow-x:auto;padding-bottom:4px}
+  .nav a{flex:0 0 auto}
+  .nav-hint{display:none}
+  .side-card{margin-top:0}
+  .hero-meta{display:none}
+}
+@media(max-width:680px){
+  .grid-stats{grid-template-columns:repeat(2,1fr)}
+  .cols-2{grid-template-columns:1fr}
+  .grid-4,.pipe{grid-template-columns:1fr}
+  .page-title{font-size:22px}
+  .topology{flex-direction:column;align-items:stretch}
+  .topology .chev svg{transform:rotate(90deg)}
+}
+</style>
+</head>
+<body>
+<div class="grid-backdrop">
+  <div class="shell">
+    <aside class="sidebar" id="sidebar"></aside>
+    <main class="main" id="view"></main>
+  </div>
+</div>
+<script>
+/* =====================================================================
+   intercept · MITM AI proxy console — single-file edition
+   ---------------------------------------------------------------------
+   Same design as the Next.js + PostgreSQL implementation, running
+   entirely in the browser: the schema (providers, upstream_models,
+   proxy_models, proxy_targets, client_keys, traffic_logs) is mirrored
+   in localStorage, and the full request pipeline — authenticate, resolve
+   alias, transform, route, failover, capture — runs client-side.
+   ===================================================================== */
+'use strict';
+
+var STORE_KEY = 'intercept-console-v1';
+var CRED_KEY = 'intercept-credentials-v1';
+
+/* ------------------------------ helpers ------------------------------ */
+
+function uid() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+    var r = (Math.random() * 16) | 0;
+    var v = c === 'x' ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+}
+
+function nowIso() { return new Date().toISOString(); }
+
+function esc(value) {
+  return String(value === null || value === undefined ? '' : value)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function fmtNum(value) {
+  var n = Number(value);
+  if (!isFinite(n)) n = 0;
+  return new Intl.NumberFormat('en-US').format(n);
+}
+
+function fmtUsd(value) {
+  var n = Number(value) || 0;
+  if (n === 0) return '$0.00';
+  if (n < 0.01) return '$' + n.toFixed(5);
+  return '$' + n.toFixed(2);
+}
+
+function timeAgo(input) {
+  var date = input instanceof Date ? input : new Date(input);
+  var seconds = Math.max(0, Math.round((Date.now() - date.getTime()) / 1000));
+  if (seconds < 5) return 'just now';
+  if (seconds < 60) return seconds + 's ago';
+  var minutes = Math.round(seconds / 60);
+  if (minutes < 60) return minutes + 'm ago';
+  var hours = Math.round(minutes / 60);
+  if (hours < 24) return hours + 'h ago';
+  return Math.round(hours / 24) + 'd ago';
+}
+
+function mixToken(kind) {
+  var bytes = new Uint8Array(12);
+  if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
+    crypto.getRandomValues(bytes);
+  } else {
+    for (var i = 0; i < bytes.length; i += 1) bytes[i] = Math.floor(Math.random() * 256);
+  }
+  var hex = Array.prototype.map.call(bytes, function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+  return 'pxy_' + (kind || 'live') + '_' + hex;
+}
+
+function clone(value) { return JSON.parse(JSON.stringify(value)); }
+function byId(list, id) {
+  for (var i = 0; i < list.length; i += 1) if (list[i].id === id) return list[i];
+  return null;
+}
+function newRequestId() {
+  return 'req_' + uid().replace(/-/g, '').slice(0, 20);
+}
+
+/* --------------------------- domain constants --------------------------- */
+
+var PROVIDER_KINDS = ['openai', 'anthropic', 'mock'];
+var ROUTING_STRATEGIES = ['priority', 'round_robin', 'cheapest', 'fastest'];
+var STRATEGY_LABELS = {
+  priority: 'Priority failover',
+  round_robin: 'Round robin',
+  cheapest: 'Cheapest first',
+  fastest: 'Fastest first'
+};
+
+function approximateTokens(text) {
+  return Math.max(1, Math.ceil(String(text || '').length / 4));
+}
+
+function estimatePromptTokens(messages) {
+  var chars = 0;
+  (messages || []).forEach(function (m) {
+    chars += String(m.role || '').length + String(m.content || '').length + 8;
+  });
+  return Math.max(1, Math.ceil(chars / 4));
+}
+
+/* ------------------------------- seeding ------------------------------- */
+
+function seedState() {
+  var openai = { id: uid(), slug: 'openai', name: 'OpenAI', kind: 'openai', baseUrl: 'https://api.openai.com/v1', apiKeyEnv: 'OPENAI_API_KEY', enabled: true, createdAt: nowIso() };
+  var anthropic = { id: uid(), slug: 'anthropic', name: 'Anthropic', kind: 'anthropic', baseUrl: 'https://api.anthropic.com', apiKeyEnv: 'ANTHROPIC_API_KEY', enabled: true, createdAt: nowIso() };
+  var localSim = { id: uid(), slug: 'local-sim', name: 'Local simulator', kind: 'mock', baseUrl: 'http://127.0.0.1:11434/v1', apiKeyEnv: 'LOCAL_SIM_KEY', enabled: true, createdAt: nowIso() };
+
+  function upstream(provider, upstreamId, label, ctx, input, output) {
+    return { id: uid(), providerId: provider.id, upstreamId: upstreamId, label: label, contextWindow: ctx, inputUsdPer1m: input, outputUsdPer1m: output, enabled: true, createdAt: nowIso() };
+  }
+
+  var sim = upstream(localSim, 'sim-llama-3.1-8b', 'Sim Llama 3.1 8B', 32000, 0, 0);
+  var mini = upstream(openai, 'gpt-4o-mini', 'GPT-4o mini', 128000, 0.15, 0.6);
+  var gpt4o = upstream(openai, 'gpt-4o', 'GPT-4o', 128000, 2.5, 10);
+  var haiku = upstream(anthropic, 'claude-3-5-haiku-20241022', 'Claude 3.5 Haiku', 200000, 0.8, 4);
+  var sonnet = upstream(anthropic, 'claude-sonnet-4-20250514', 'Claude Sonnet 4', 200000, 3, 15);
+
+  function proxy(slug, displayName, description, strategy, transforms) {
+    return {
+      id: uid(), slug: slug, displayName: displayName, description: description, strategy: strategy,
+      transforms: transforms || {}, captureRequests: true, captureResponses: true,
+      rateLimitPerMinute: 120, enabled: true, createdAt: nowIso(), updatedAt: nowIso()
+    };
+  }
+
+  var pFast = proxy('proxy-fast', 'Proxy Fast',
+    'Low-latency lane. Answers on the local simulator, then fails over to GPT-4o mini if a credential is available.',
+    'priority', { temperature: 0.2, maxTokensCap: 512, systemPrefix: 'You are a concise assistant answering through the MITM proxy. Be brief.' });
+  var pSmart = proxy('proxy-smart', 'Proxy Smart',
+    'Quality lane. Frontier models first, with priority failover and an automatic fall back to the simulator.',
+    'priority', { maxTokensCap: 900 });
+  var pAuto = proxy('proxy-auto', 'Proxy Auto',
+    'Latency-aware lane. The proxy picks whichever upstream has the best measured p50 right now.',
+    'fastest', { temperature: 0.4, stripParams: ['logit_bias', 'seed'] });
+  var pCheap = proxy('proxy-cheap', 'Proxy Cheap',
+    'Cost-optimised lane. Cheapest enabled upstream first, quality second.',
+    'cheapest', {});
+
+  function target(proxyModel, upstreamModel, priority) {
+    return { id: uid(), proxyModelId: proxyModel.id, upstreamModelId: upstreamModel.id, priority: priority, weight: 100, enabled: true, createdAt: nowIso() };
+  }
+
+  return {
+    providers: [openai, anthropic, localSim],
+    upstreams: [sim, mini, gpt4o, haiku, sonnet],
+    proxies: [pFast, pSmart, pAuto, pCheap],
+    targets: [
+      target(pFast, sim, 1), target(pFast, mini, 2),
+      target(pSmart, sonnet, 1), target(pSmart, gpt4o, 2), target(pSmart, sim, 3),
+      target(pAuto, haiku, 1), target(pAuto, mini, 2), target(pAuto, sim, 3),
+      target(pCheap, sim, 1), target(pCheap, mini, 2), target(pCheap, haiku, 3)
+    ],
+    keys: [
+      { id: uid(), name: 'Playground key', token: 'pxy_demo_5f3a9c1b7d2e4f60', enabled: true, note: 'Seeded key used by the in-console playground and the curl snippets.', lastUsedAt: null, createdAt: nowIso() },
+      { id: uid(), name: 'Support bot (prod)', token: 'pxy_live_2b7c41de9a8f0c53', enabled: true, note: 'Example production key for the customer support assistant.', lastUsedAt: null, createdAt: nowIso() }
+    ],
+    logs: []
+  };
+}
+
+/* ----------------------------- persistence ----------------------------- */
+
+function loadState() {
+  try {
+    var raw = localStorage.getItem(STORE_KEY);
+    if (!raw) return seedState();
+    var parsed = JSON.parse(raw);
+    if (!parsed || !Array.isArray(parsed.providers)) return seedState();
+    return {
+      providers: parsed.providers || [],
+      upstreams: parsed.upstreams || [],
+      proxies: parsed.proxies || [],
+      targets: parsed.targets || [],
+      keys: parsed.keys || [],
+      logs: parsed.logs || []
+    };
+  } catch (error) {
+    return seedState();
+  }
+}
+
+function saveState() {
+  try {
+    if (state.logs.length > 250) state.logs = state.logs.slice(0, 250);
+    localStorage.setItem(STORE_KEY, JSON.stringify(state));
+  } catch (error) { /* storage full or blocked — keep working in memory */ }
+}
+
+function loadCreds() {
+  try {
+    var raw = localStorage.getItem(CRED_KEY);
+    var parsed = raw ? JSON.parse(raw) : {};
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch (error) { return {}; }
+}
+
+function saveCreds() {
+  try { localStorage.setItem(CRED_KEY, JSON.stringify(creds)); } catch (error) { /* ignore */ }
+}
+
+var state = loadState();
+var creds = loadCreds();
+
+var ui = {
+  view: 'overview',
+  showCreateProxy: false,
+  openProxyId: null,
+  editProxyId: null,
+  showProviderForm: false,
+  selectedLogId: null,
+  filterStatus: 'all',
+  filterModel: 'all',
+  playwrightPrompt: 'Explain what a proxy model is in one sentence.',
+  playwrightModel: null,
+  playwrightResult: null,
+  busy: null,
+  error: null,
+  notice: null
+};
+
+/* --------------------------- derived selectors --------------------------- */
+
+function resolveCredential(envName) {
+  if (!envName) return null;
+  var value = creds[envName];
+  return value && String(value).trim().length > 0 ? String(value).trim() : null;
+}
+
+function providerOf(upstream) {
+  return byId(state.providers, upstream.providerId);
+}
+
+function targetsOf(proxyModel) {
+  return state.targets
+    .filter(function (t) { return t.proxyModelId === proxyModel.id; })
+    .sort(function (a, b) { return a.priority - b.priority; })
+    .map(function (t) {
+      var upstream = byId(state.upstreams, t.upstreamModelId);
+      if (!upstream) return null;
+      var provider = providerOf(upstream);
+      if (!provider) return null;
+      return {
+        target: t,
+        upstream: upstream,
+        provider: provider
+      };
+    })
+    .filter(Boolean);
+}
+
+function computeStats() {
+  var stats = { requests: state.logs.length, ok: 0, errors: 0, simulated: 0, latencySum: 0, tokens: 0, cost: 0 };
+  state.logs.forEach(function (log) {
+    if (log.status === 200) stats.ok += 1; else stats.errors += 1;
+    if (log.simulated) stats.simulated += 1;
+    stats.latencySum += Number(log.latencyMs) || 0;
+    stats.tokens += Number(log.totalTokens) || 0;
+    stats.cost += Number(log.costUsd) || 0;
+  });
+  stats.avgLatency = stats.requests ? Math.round(stats.latencySum / stats.requests) : 0;
+  stats.successRate = stats.requests ? Math.round((stats.ok / stats.requests) * 1000) / 10 : 100;
+  return stats;
+}
+
+function modelStats() {
+  var map = {};
+  state.logs.forEach(function (log) {
+    var slug = log.proxyModelSlug || 'unknown';
+    if (!map[slug]) map[slug] = { requests: 0, ok: 0, simulated: 0, latencySum: 0, tokens: 0 };
+    var entry = map[slug];
+    entry.requests += 1;
+    if (log.status === 200) entry.ok += 1;
+    if (log.simulated) entry.simulated += 1;
+    entry.latencySum += Number(log.latencyMs) || 0;
+    entry.tokens += Number(log.totalTokens) || 0;
+  });
+  return map;
+}
+
+function filteredLogs() {
+  return state.logs.filter(function (log) {
+    if (ui.filterStatus === 'ok' && log.status !== 200) return false;
+    if (ui.filterStatus === 'error' && log.status === 200) return false;
+    if (ui.filterModel !== 'all' && log.proxyModelSlug !== ui.filterModel) return false;
+    return true;
+  });
+}
+/* =====================================================================
+   THE PROXY ENGINE
+   Mirrors src/lib/proxy.ts: same order of operations, same error codes,
+   same response envelope, same traffic capture shape.
+   ===================================================================== */
+
+var roundRobin = {};
+
+function redactHeaders(headers) {
+  var out = {};
+  Object.keys(headers || {}).forEach(function (key) {
+    var value = String(headers[key]);
+    var lower = key.toLowerCase();
+    if (lower === 'authorization' || lower === 'x-api-key' || lower === 'cookie') {
+      var tail = value.slice(-4);
+      out[key] = value.toLowerCase().indexOf('bearer') === 0 ? 'Bearer ••••••••' + tail : '••••••••' + tail;
+    } else {
+      out[key] = value;
+    }
+  });
+  return out;
+}
+
+function truncate(value, limit) {
+  var max = limit || 6000;
+  if (typeof value === 'string') {
+    return value.length > max ? value.slice(0, max) + '…[truncated]' : value;
+  }
+  if (Array.isArray(value)) return value.map(function (item) { return truncate(item, max); });
+  if (value && typeof value === 'object') {
+    var out = {};
+    Object.keys(value).forEach(function (key) { out[key] = truncate(value[key], max); });
+    return out;
+  }
+  return value;
+}
+
+function errorBody(code, message, type) {
+  return { error: { code: code, message: message, type: type || 'invalid_request_error' } };
+}
+
+/* ------------------------------ transforms ------------------------------ */
+
+function applyTransforms(request, transforms) {
+  var notes = [];
+  var next = {};
+  Object.keys(request || {}).forEach(function (key) { next[key] = request[key]; });
+  var messages = (request.messages || []).map(function (message) {
+    return {
+      role: message.role,
+      content: typeof message.content === 'string' ? message.content : JSON.stringify(message.content)
+    };
+  });
+  var policy = transforms || {};
+
+  if (policy.systemPrefix && String(policy.systemPrefix).trim().length > 0) {
+    var prefix = String(policy.systemPrefix).trim();
+    if (messages[0] && messages[0].role === 'system') {
+      messages[0] = { role: 'system', content: prefix + '\n\n' + messages[0].content };
+      notes.push('system prompt injected into existing system message');
+    } else {
+      messages.unshift({ role: 'system', content: prefix });
+      notes.push('system prompt prepended');
+    }
+  }
+
+  if (typeof policy.temperature === 'number' && isFinite(policy.temperature)) {
+    next.temperature = policy.temperature;
+    notes.push('temperature pinned to ' + policy.temperature);
+  }
+
+  if (typeof policy.maxTokensCap === 'number' && isFinite(policy.maxTokensCap)) {
+    var current = typeof next.max_tokens === 'number' ? next.max_tokens : undefined;
+    if (current === undefined || current > policy.maxTokensCap) {
+      next.max_tokens = policy.maxTokensCap;
+      notes.push('max_tokens capped at ' + policy.maxTokensCap);
+    }
+  }
+
+  (policy.stripParams || []).forEach(function (key) {
+    if (Object.prototype.hasOwnProperty.call(next, key)) {
+      delete next[key];
+      notes.push('stripped request field "' + key + '"');
+    }
+  });
+
+  next.messages = messages;
+  return { request: next, messages: messages, notes: notes };
+}
+
+/* --------------------------- chain resolution --------------------------- */
+
+function loadChain(proxyModel) {
+  var chain = targetsOf(proxyModel).filter(function (entry) {
+    return entry.target.enabled && entry.upstream.enabled && entry.provider.enabled;
+  }).map(function (entry) {
+    return {
+      target: entry.target,
+      upstream: entry.upstream,
+      provider: entry.provider,
+      priority: entry.target.priority,
+      weight: entry.target.weight
+    };
+  });
+
+  var strategy = proxyModel.strategy;
+
+  if (strategy === 'cheapest') {
+    chain.sort(function (a, b) {
+      return (a.upstream.inputUsdPer1m + a.upstream.outputUsdPer1m) - (b.upstream.inputUsdPer1m + b.upstream.outputUsdPer1m);
+    });
+    return chain;
+  }
+
+  if (strategy === 'fastest') {
+    var latency = {};
+    var sums = {};
+    state.logs.forEach(function (log) {
+      if (log.status !== 200 || !log.upstreamModel) return;
+      var key = log.providerSlug + '/' + log.upstreamModel;
+      sums[key] = sums[key] || { total: 0, count: 0 };
+      sums[key].total += Number(log.latencyMs) || 0;
+      sums[key].count += 1;
+    });
+    Object.keys(sums).forEach(function (key) { latency[key] = sums[key].total / sums[key].count; });
+    chain.sort(function (a, b) {
+      var ak = a.provider.slug + '/' + a.upstream.upstreamId;
+      var bk = b.provider.slug + '/' + b.upstream.upstreamId;
+      var av = Object.prototype.hasOwnProperty.call(latency, ak) ? latency[ak] : Number.MAX_SAFE_INTEGER;
+      var bv = Object.prototype.hasOwnProperty.call(latency, bk) ? latency[bk] : Number.MAX_SAFE_INTEGER;
+      return av - bv;
+    });
+    return chain;
+  }
+
+  if (strategy === 'round_robin' && chain.length > 1) {
+    var cursor = roundRobin[proxyModel.id] || 0;
+    roundRobin[proxyModel.id] = cursor + 1;
+    var offset = cursor % chain.length;
+    return chain.slice(offset).concat(chain.slice(0, offset));
+  }
+
+  return chain;
+}
+
+/* ---------------------------- upstream adapters ---------------------------- */
+
+function simulateAnswer(target, messages) {
+  var lastUser = '';
+  for (var i = messages.length - 1; i >= 0; i -= 1) {
+    if (messages[i].role === 'user') { lastUser = messages[i].content || ''; break; }
+  }
+  var preview = lastUser.length > 220 ? lastUser.slice(0, 220) + '…' : (lastUser || '(empty prompt)');
+  var note = target.providerKind === 'mock'
+    ? 'The local simulator answered instead of a remote provider, so this response was generated inside the proxy.'
+    : 'No credential was found in $' + target.apiKeyEnv + ', so the proxy produced a stand-in answer instead of calling the provider.';
+  return [
+    '[simulated upstream · ' + target.providerSlug + '/' + target.upstreamId + ']',
+    'You said: "' + preview + '"',
+    note,
+    'Auth, alias resolution, transforms, failover, capture and accounting all ran for real.'
+  ].join('\n\n');
+}
+
+function targetView(target) {
+  return {
+    providerSlug: target.provider.slug,
+    providerName: target.provider.name,
+    providerKind: target.provider.kind,
+    baseUrl: target.provider.baseUrl,
+    apiKeyEnv: target.provider.apiKeyEnv,
+    upstreamId: target.upstream.upstreamId
+  };
+}
+
+function callOpenAICompatible(target, request, credential) {
+  var view = targetView(target);
+  var url = view.baseUrl.replace(/\/+$/, '') + '/chat/completions';
+  return fetch(url, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: 'Bearer ' + credential },
+    body: JSON.stringify(Object.assign({}, request, { model: view.upstreamId, stream: false }))
+  }).then(function (response) {
+    if (!response.ok) {
+      return response.text().then(function (detail) {
+        throw new Error('upstream ' + response.status + ': ' + detail.slice(0, 240));
+      });
+    }
+    return response.json();
+  }).then(function (json) {
+    var content = json && json.choices && json.choices[0] && json.choices[0].message
+      ? String(json.choices[0].message.content || '') : '';
+    var usage = (json && json.usage) || {};
+    return {
+      content: content,
+      promptTokens: usage.prompt_tokens || estimatePromptTokens(request.messages || []),
+      completionTokens: usage.completion_tokens || approximateTokens(content),
+      simulated: false
+    };
+  });
+}
+
+function callAnthropic(target, request, credential) {
+  var view = targetView(target);
+  var url = view.baseUrl.replace(/\/+$/, '') + '/v1/messages';
+  var messages = request.messages || [];
+  var system = messages.filter(function (m) { return m.role === 'system'; })
+    .map(function (m) { return m.content; }).join('\n\n');
+  var conversation = messages.filter(function (m) { return m.role !== 'system'; })
+    .map(function (m) { return { role: m.role === 'assistant' ? 'assistant' : 'user', content: m.content }; });
+  var body = {
+    model: view.upstreamId,
+    max_tokens: typeof request.max_tokens === 'number' ? request.max_tokens : 1024,
+    messages: conversation
+  };
+  if (typeof request.temperature === 'number') body.temperature = request.temperature;
+  if (system) body.system = system;
+
+  return fetch(url, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      'x-api-key': credential,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true'
+    },
+    body: JSON.stringify(body)
+  }).then(function (response) {
+    if (!response.ok) {
+      return response.text().then(function (detail) {
+        throw new Error('upstream ' + response.status + ': ' + detail.slice(0, 240));
+      });
+    }
+    return response.json();
+  }).then(function (json) {
+    var content = ((json && json.content) || []).filter(function (block) { return block.type === 'text'; })
+      .map(function (block) { return block.text || ''; }).join('\n');
+    var usage = (json && json.usage) || {};
+    return {
+      content: content,
+      promptTokens: usage.input_tokens || estimatePromptTokens(messages),
+      completionTokens: usage.output_tokens || approximateTokens(content),
+      simulated: false
+    };
+  });
+}
+
+function callUpstream(target, request, messages) {
+  var view = targetView(target);
+  if (view.providerKind === 'mock') {
+    return Promise.resolve({
+      content: simulateAnswer(view, messages),
+      promptTokens: estimatePromptTokens(messages),
+      completionTokens: approximateTokens(simulateAnswer(view, messages)),
+      simulated: true
+    });
+  }
+  var credential = resolveCredential(view.apiKeyEnv);
+  if (!credential) {
+    return Promise.reject(new Error('credential_missing: $' + view.apiKeyEnv + ' is not set for provider ' + view.providerSlug));
+  }
+  try {
+    var promise = view.providerKind === 'anthropic'
+      ? callAnthropic(target, request, credential)
+      : callOpenAICompatible(target, request, credential);
+    return promise.catch(function (error) {
+      throw new Error(error && error.message ? error.message : 'upstream request failed');
+    });
+  } catch (error) {
+    return Promise.reject(error);
+  }
+}
+
+/* -------------------------------- pipeline -------------------------------- */
+
+function writeLog(row) {
+  var log = Object.assign({
+    id: uid(),
+    createdAt: nowIso(),
+    proxyModelSlug: null,
+    clientKeyId: null,
+    clientKeyName: null,
+    upstreamModel: null,
+    providerSlug: null,
+    attempts: [],
+    appliedTransforms: [],
+    simulated: false,
+    latencyMs: 0,
+    promptTokens: 0,
+    completionTokens: 0,
+    totalTokens: 0,
+    costUsd: 0,
+    error: null,
+    requestHeaders: {},
+    requestBody: null,
+    responseBody: null
+  }, row);
+  state.logs.unshift(log);
+  if (state.logs.length > 250) state.logs = state.logs.slice(0, 250);
+  return log.id;
+}
+
+function authenticate(keyToken) {
+  if (!keyToken) {
+    return { ok: false, status: 401, body: errorBody('missing_credentials', 'Send `Authorization: Bearer <proxy key>`. Create a key in the Keys section.', 'authentication_error') };
+  }
+  var key = null;
+  state.keys.forEach(function (entry) { if (entry.token === keyToken) key = entry; });
+  if (!key) {
+    return { ok: false, status: 401, body: errorBody('invalid_api_key', 'The supplied proxy key is not recognised.', 'authentication_error') };
+  }
+  if (!key.enabled) {
+    return { ok: false, status: 403, body: errorBody('key_disabled', 'This proxy key has been disabled.', 'authentication_error') };
+  }
+  key.lastUsedAt = nowIso();
+  return { ok: true, key: key };
+}
+
+function runProxyPipeline(input) {
+  var startedAt = Date.now();
+  var requestId = newRequestId();
+  var path = input.path || '/v1/chat/completions';
+  var method = input.method || 'POST';
+  var headers = redactHeaders(input.requestHeaders || {});
+  var payload = (input.rawBody && typeof input.rawBody === 'object') ? input.rawBody : {};
+  var requestedModel = typeof payload.model === 'string' ? payload.model : null;
+
+  var baseLog = {
+    requestId: requestId,
+    method: method,
+    path: path,
+    proxyModelSlug: requestedModel,
+    clientKeyId: input.clientKey ? input.clientKey.id : null,
+    clientKeyName: input.clientKey ? input.clientKey.name : null,
+    requestHeaders: headers
+  };
+
+  function fail(status, body, message, extra) {
+    writeLog(Object.assign({}, baseLog, {
+      status: status,
+      latencyMs: Date.now() - startedAt,
+      error: message,
+      requestBody: truncate(payload),
+      responseBody: truncate(body)
+    }, extra || {}));
+    return Promise.resolve({ status: status, body: body });
+  }
+
+  if (!requestedModel || !Array.isArray(payload.messages) || payload.messages.length === 0) {
+    var message = '`model` and a non-empty `messages` array are required.';
+    return fail(400, errorBody('invalid_request', message), message);
+  }
+
+  var proxyModel = null;
+  state.proxies.forEach(function (entry) { if (entry.slug === requestedModel) proxyModel = entry; });
+
+  if (!proxyModel) {
+    var missing = 'The proxy model `' + requestedModel + '` is not registered. Call GET /v1/models to list available proxy models.';
+    return fail(404, errorBody('model_not_found', missing, 'not_found_error'), missing);
+  }
+  if (!proxyModel.enabled) {
+    var disabled = 'The proxy model `' + requestedModel + '` is disabled in the proxy console.';
+    return fail(403, errorBody('model_disabled', disabled, 'not_found_error'), disabled);
+  }
+
+  var transformed = applyTransforms(payload, proxyModel.transforms || {});
+  var chain = loadChain(proxyModel);
+
+  if (chain.length === 0) {
+    var none = 'Proxy model `' + proxyModel.slug + '` has no enabled upstream targets.';
+    return fail(502, errorBody('no_upstream_targets', none, 'configuration_error'), none);
+  }
+
+  var attempts = [];
+  var index = 0;
+
+  function next() {
+    if (index >= chain.length) {
+      var failed = 'Every upstream target for `' + proxyModel.slug + '` failed.';
+      return fail(502, errorBody('upstream_unavailable', failed, 'upstream_error'), failed, {
+        attempts: attempts,
+        appliedTransforms: transformed.notes
+      });
+    }
+    var target = chain[index];
+    index += 1;
+    var targetStartedAt = Date.now();
+    return callUpstream(target, transformed.request, transformed.messages).then(function (result) {
+      attempts.push({
+        provider: target.provider.slug,
+        upstreamModel: target.upstream.upstreamId,
+        status: result.simulated ? 'simulated' : 'ok',
+        latencyMs: Date.now() - targetStartedAt
+      });
+      return { target: target, result: result };
+    }, function (error) {
+      attempts.push({
+        provider: target.provider.slug,
+        upstreamModel: target.upstream.upstreamId,
+        status: 'failed',
+        latencyMs: Date.now() - targetStartedAt,
+        error: error && error.message ? error.message.slice(0, 200) : 'unknown upstream error'
+      });
+      return next();
+    });
+  }
+
+  return next().then(function (outcome) {
+    if (outcome && outcome.status) return outcome; /* fail() already produced a response */
+
+    var target = outcome.target;
+    var result = outcome.result;
+    var totalTokens = result.promptTokens + result.completionTokens;
+    var costUsd = (result.promptTokens / 1000000) * target.upstream.inputUsdPer1m +
+      (result.completionTokens / 1000000) * target.upstream.outputUsdPer1m;
+    var latencyMs = Date.now() - startedAt;
+
+    var response = {
+      id: 'chatcmpl_' + requestId.slice(4),
+      object: 'chat.completion',
+      created: Math.floor(Date.now() / 1000),
+      model: proxyModel.slug,
+      choices: [{
+        index: 0,
+        message: { role: 'assistant', content: result.content },
+        finish_reason: 'stop'
+      }],
+      usage: {
+        prompt_tokens: result.promptTokens,
+        completion_tokens: result.completionTokens,
+        total_tokens: totalTokens
+      },
+      proxy: {
+        upstream_model: target.upstream.upstreamId,
+        provider: target.provider.slug,
+        strategy: proxyModel.strategy,
+        attempts: attempts,
+        applied_transforms: transformed.notes,
+        simulated: result.simulated,
+        latency_ms: latencyMs,
+        cost_usd: Number(costUsd.toFixed(8))
+      }
+    };
+
+    var logId = writeLog(Object.assign({}, baseLog, {
+      status: 200,
+      upstreamModel: target.upstream.upstreamId,
+      providerSlug: target.provider.slug,
+      attempts: attempts,
+      appliedTransforms: transformed.notes,
+      simulated: result.simulated,
+      latencyMs: latencyMs,
+      promptTokens: result.promptTokens,
+      completionTokens: result.completionTokens,
+      totalTokens: totalTokens,
+      costUsd: costUsd,
+      requestBody: proxyModel.captureRequests
+        ? truncate(Object.assign({}, transformed.request, { model: proxyModel.slug })) : null,
+      responseBody: proxyModel.captureResponses ? truncate(response) : null
+    }));
+
+    var body = clone(response);
+    body.proxy.log_id = logId;
+    return { status: 200, body: body };
+  });
+}
+/* =====================================================================
+   UI BUILDERS
+   ===================================================================== */
+
+function badge(text, tone) {
+  return '<span class="badge ' + (tone || '') + '">' + text + '</span>';
+}
+
+function codeBlock(text, tall) {
+  return '<pre class="code' + (tall ? ' tall' : '') + '">' + esc(text) + '</pre>';
+}
+
+function kv(label, value) {
+  return '<div class="kv"><p class="kv-label">' + esc(label) + '</p><p class="kv-value" title="' + esc(value) + '">' + esc(value) + '</p></div>';
+}
+
+function panel(opts) {
+  var head = '';
+  if (opts.title || opts.actions) {
+    head = '<header class="panel-head"><div style="min-width:0">' +
+      (opts.title ? '<h2 class="panel-title">' + opts.title + '</h2>' : '') +
+      (opts.subtitle ? '<p class="panel-sub">' + opts.subtitle + '</p>' : '') +
+      '</div>' + (opts.actions ? '<div class="row" style="gap:8px">' + opts.actions + '</div>' : '') + '</header>';
+  }
+  return '<section class="panel' + (opts.accent ? ' accent' : '') + '">' + head +
+    '<div class="panel-body' + (opts.flush ? ' flush' : '') + '">' + opts.body + '</div></section>';
+}
+
+function dotFor(provider) {
+  if (provider.kind === 'mock') return 'blue';
+  return resolveCredential(provider.apiKeyEnv) ? 'green' : 'amber';
+}
+
+function pageHeader(kicker, title, subtitle, actions) {
+  return '<header class="h-page"><div style="min-width:0">' +
+    '<p class="kicker">' + kicker + '</p>' +
+    '<h1 class="page-title">' + title + '</h1>' +
+    (subtitle ? '<p class="page-sub">' + subtitle + '</p>' : '') +
+    '</div>' + (actions ? '<div class="row">' + actions + '</div>' : '') + '</header>';
+}
+
+function alerts() {
+  var out = '';
+  if (ui.error) out += '<div class="alert error">' + esc(ui.error) + '</div>';
+  if (ui.notice) out += '<div class="alert ok">' + esc(ui.notice) + '</div>';
+  return out;
+}
+
+function proxyBase() {
+  var origin = '';
+  try { origin = window.location.origin; } catch (error) { origin = ''; }
+  if (!origin || origin === 'null' || origin.indexOf('file:') === 0) return 'http://localhost:3000';
+  return origin;
+}
+
+/* =====================================================================
+   SIDEBAR
+   ===================================================================== */
+
+var NAV = [
+  {
+    id: 'overview', label: 'Overview', hint: 'Topology & live stats',
+    icon: '<path d="M3 12h4l2.5-7 3.5 14 2.5-7H21" stroke-linecap="round" stroke-linejoin="round"/>'
+  },
+  {
+    id: 'models', label: 'Proxy models', hint: 'Aliases, routing, transforms',
+    icon: '<path d="M4 7h16M4 12h10M4 17h7" stroke-linecap="round"/><circle cx="18" cy="12" r="2"/><circle cx="13" cy="17" r="2"/>'
+  },
+  {
+    id: 'upstreams', label: 'Upstreams', hint: 'Providers & real models',
+    icon: '<rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/><path d="M7 7h.01M7 17h.01" stroke-linecap="round"/>'
+  },
+  {
+    id: 'traffic', label: 'Traffic log', hint: 'Intercepted request/response',
+    icon: '<path d="M5 4v16M19 4v16" stroke-linecap="round"/><path d="M9 8h6M9 12h6M9 16h3" stroke-linecap="round"/>'
+  },
+  {
+    id: 'playground', label: 'Playground', hint: 'Send a request through the proxy',
+    icon: '<path d="M5 5l14 7-14 7V5z" stroke-linejoin="round"/>'
+  },
+  {
+    id: 'schema', label: 'Schema & API', hint: 'Tables, relations, endpoints',
+    icon: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7" stroke-linecap="round"/>'
+  }
+];
+
+function renderSidebar() {
+  var links = NAV.map(function (item) {
+    return '<a href="#/' + item.id + '" class="' + (ui.view === item.id ? 'active' : '') + '">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">' + item.icon + '</svg>' +
+      '<span><span class="nav-label">' + item.label + '</span><br><span class="nav-hint">' + item.hint + '</span></span>' +
+      '</a>';
+  }).join('');
+
+  return '<div class="brand">' +
+    '<span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" width="16" height="16">' +
+    '<path d="M4 12h5l2-6 3 12 2-6h4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>' +
+    '<div><p class="brand-name">intercept</p><p class="brand-tag">MITM AI proxy</p></div>' +
+    '</div>' +
+    '<nav class="nav">' + links + '</nav>' +
+    '<div class="side-card">' +
+    '<h4>Proxy endpoint</h4>' +
+    '<p class="mono">POST /v1/chat/completions<br>GET&nbsp; /v1/models</p>' +
+    '<p>Point any OpenAI-compatible SDK at this origin with a <span class="mono">pxy_…</span> key. This page is the single-file build: the pipeline runs in your browser and state is stored in localStorage.</p>' +
+    '<div style="margin-top:12px"><button class="btn sm" style="width:100%" data-action="reset-state">Reset demo data</button></div>' +
+    '</div>';
+}
+
+/* =====================================================================
+   VIEW · OVERVIEW
+   ===================================================================== */
+
+function topologyNode(node, isLast) {
+  var chevron = isLast ? '' :
+    '<span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="16" height="16">' +
+    '<path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
+  return '<div class="node' + (node.accent ? ' accent' : '') + '">' +
+    '<div class="row between"><span class="step">' + node.step + '</span>' + (node.accent ? badge('intercept', 'signal') : '') + '</div>' +
+    '<h3>' + node.title + '</h3><p>' + node.body + '</p>' +
+    '<p class="meta">' + esc(node.meta) + '</p>' +
+    '<div class="tags">' + node.tags.map(function (t) { return '<span>' + t + '</span>'; }).join('') + '</div>' +
+    '</div>' + chevron;
+}
+
+function renderOverview() {
+  var stats = computeStats();
+  var perModel = modelStats();
+  var liveProviders = state.providers.filter(function (p) { return p.kind !== 'mock' && resolveCredential(p.apiKeyEnv); }).length;
+  var realProviders = state.providers.filter(function (p) { return p.kind !== 'mock'; }).length;
+
+  var nodes = [
+    { step: '01', title: 'Client app', body: 'Any OpenAI-compatible SDK, curl, or internal service.', meta: 'model: "proxy-smart"', tags: ['Bearer pxy_…'] },
+    { step: '02', title: 'MITM API proxy', body: 'Authenticates, resolves the alias, rewrites the payload, routes with failover and captures the exchange.', meta: 'POST /v1/chat/completions', tags: ['auth', 'transform', 'failover', 'capture'], accent: true },
+    { step: '03', title: 'Upstream AI model', body: state.providers.length + ' providers · ' + state.upstreams.length + ' real models · ' + liveProviders + ' live credential' + (liveProviders === 1 ? '' : 's'), meta: 'openai · anthropic · local', tags: ['adapter per provider'] },
+    { step: '04', title: 'Proxy model', body: state.proxies.length + ' virtual aliases. Clients only ever see this id, never the real model.', meta: 'logged as chatcmpl_…', tags: ['usage', 'cost', 'latency'] }
+  ];
+  var topology = '<div class="topology">' + nodes.map(function (node, i) { return topologyNode(node, i === nodes.length - 1); }).join('') + '</div>';
+
+  var stages = [
+    ['Authenticate', 'pxy_ key → client_keys'],
+    ['Resolve alias', 'proxy_models.slug'],
+    ['Transform', 'system prompt · params'],
+    ['Route & failover', 'proxy_targets → provider'],
+    ['Capture', 'traffic_logs row'],
+    ['Relabel', 'response.model = alias']
+  ];
+  var pipeline = '<ol class="pipe">' + stages.map(function (stage, i) {
+    return '<li><span class="n">' + String(i + 1).padStart(2, '0') + '</span><span class="t">' + stage[0] + '</span>' +
+      '<p class="d">' + esc(stage[1]) + '</p></li>';
+  }).join('') + '</ol>';
+
+  var routing = state.proxies.map(function (model) {
+    var chain = targetsOf(model);
+    var stat = perModel[model.slug];
+    var pills = chain.length === 0
+      ? '<span class="tiny" style="color:rgba(252,211,77,.85)">no upstream targets — requests fail with 502</span>'
+      : chain.map(function (entry, index) {
+        return (index > 0 ? '<span class="arrow">→</span>' : '') +
+          '<span class="pill' + (entry.target.enabled ? '' : ' off') + '">' +
+          '<span class="dot ' + dotFor(entry.provider) + '"></span>' +
+          esc(entry.provider.slug + '/' + entry.upstream.upstreamId) + '</span>';
+      }).join('');
+    return '<div style="padding:15px 20px">' +
+      '<div class="row between">' +
+      '<div class="row">' +
+      '<span class="mono white" style="font-size:12.5px;font-weight:500">' + esc(model.slug) + '</span>' +
+      badge(STRATEGY_LABELS[model.strategy] || model.strategy, 'violet') +
+      (model.enabled ? '' : badge('disabled', 'rose')) +
+      '</div>' +
+      '<span class="mono tiny dim">' + (stat ? stat.requests + ' req · ' + Math.round(stat.latencySum / stat.requests) + ' ms avg' : 'no traffic yet') + '</span>' +
+      '</div>' +
+      '<div class="flow mt12">' + pills + '</div>' +
+      '</div>';
+  }).join('');
+
+  var recent = state.logs.slice(0, 8);
+  var recentBody = recent.length === 0
+    ? '<div class="empty"><span class="strong">No traffic captured yet.</span>Open the playground or POST to <span class="mono">/v1/chat/completions</span> to record the first exchange.' +
+      '<div class="mt16"><a class="btn" href="#/playground">Open playground</a></div></div>'
+    : '<div class="list-divide">' + recent.map(function (log) {
+      return '<div class="row" style="padding:11px 20px;gap:12px;flex-wrap:nowrap">' +
+        '<span class="dot ' + (log.status === 200 ? 'green' : 'rose') + '"></span>' +
+        '<div class="grow">' +
+        '<p class="mono" style="font-size:11.5px;color:#cdd9e5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' +
+        esc(log.proxyModelSlug || 'unknown') + '<span class="arrow"> → </span>' +
+        esc(log.upstreamModel ? log.providerSlug + '/' + log.upstreamModel : 'unrouted') + '</p>' +
+        '<p class="tiny dim" style="margin-top:2px">' + log.status + ' · ' + log.latencyMs + ' ms · ' +
+        fmtNum(log.totalTokens) + ' tok' + (log.simulated ? ' · simulated' : '') + '</p>' +
+        '</div>' +
+        '<span class="tiny dim" style="flex:0 0 auto">' + timeAgo(log.createdAt) + '</span>' +
+        '</div>';
+    }).join('') + '</div>';
+
+  var header = pageHeader('man-in-the-middle control plane',
+    'MITM API proxy <span class="sep">/</span> any AI model <span class="sep">/</span> proxy model',
+    'One OpenAI-compatible endpoint in front of every provider. Clients call a <span class="mono" style="color:#b9c7d5">proxy model</span> alias; the proxy resolves it to a real upstream model, rewrites the payload, fails over on error and records the whole exchange.',
+    badge(liveProviders + '/' + realProviders + ' upstream credentials', liveProviders > 0 ? 'green' : 'amber') +
+    '<a class="btn primary" href="#/playground">Send a request</a>');
+
+  var statsHtml = '<div class="grid-stats">' +
+    statCard('Intercepted requests', fmtNum(stats.requests), stats.errors + ' error' + (stats.errors === 1 ? '' : 's') + ' captured', '') +
+    statCard('Success rate', stats.successRate + '%', stats.ok + ' answered · ' + stats.simulated + ' simulated', stats.successRate >= 95 ? 'green' : 'amber') +
+    statCard('Avg proxy latency', fmtNum(stats.avgLatency) + ' ms', 'measured end to end', '') +
+    statCard('Tokens routed', fmtNum(stats.tokens), 'prompt + completion', '') +
+    statCard('Estimated spend', fmtUsd(stats.cost), 'from upstream price table', 'signal') +
+    '</div>';
+
+  return '<div class="stack-lg">' + header + statsHtml +
+    panel({ title: 'Request topology', subtitle: 'The path every completion takes through the intercept layer', body: topology + '<div class="divider">' + pipeline + '</div>' }) +
+    '<div class="grid-2">' +
+    panel({ title: 'Routing map', subtitle: 'Proxy model alias → ordered upstream chain', flush: true, body: '<div class="list-divide">' + routing + '</div>', actions: '<a class="link" href="#/models">Manage →</a>' }) +
+    panel({ title: 'Recently intercepted', subtitle: 'Last 8 exchanges captured by the proxy', flush: true, body: recentBody, actions: '<a class="link" href="#/traffic">Full log →</a>' }) +
+    '</div></div>';
+}
+
+function statCard(label, value, hint, accent) {
+  return '<div class="stat"><p class="stat-label">' + label + '</p>' +
+    '<p class="stat-value" style="' + (accent ? 'color:var(--signal)' : '') + '">' + value + '</p>' +
+    '<p class="stat-hint">' + hint + '</p></div>';
+}
+
+/* =====================================================================
+   VIEW · PROXY MODELS
+   ===================================================================== */
+
+function transformBadges(transforms) {
+  var policy = transforms || {};
+  var out = '';
+  if (policy.systemPrefix) out += badge('system prefix', 'signal');
+  if (typeof policy.temperature === 'number') out += badge('temp ' + policy.temperature, 'blue');
+  if (typeof policy.maxTokensCap === 'number') out += badge('max_tokens ≤ ' + policy.maxTokensCap, 'amber');
+  (policy.stripParams || []).forEach(function (param) { out += badge('strip ' + param, ''); });
+  return out;
+}
+
+function transformFields(prefix, transforms) {
+  var policy = transforms || {};
+  var systemPrefix = policy.systemPrefix || '';
+  var temperature = typeof policy.temperature === 'number' ? String(policy.temperature) : '';
+  var maxTokens = typeof policy.maxTokensCap === 'number' ? String(policy.maxTokensCap) : '';
+  var strip = (policy.stripParams || []).join(', ');
+  return '<div class="cols-2">' +
+    '<div class="field" style="grid-column:1/-1">' +
+    '<label class="label" for="' + prefix + '-system">System prompt injection</label>' +
+    '<textarea id="' + prefix + '-system" name="systemPrefix" rows="2" placeholder="Prepended as / merged into the system message before it leaves the proxy.">' + esc(systemPrefix) + '</textarea>' +
+    '</div>' +
+    '<div class="field">' +
+    '<label class="label" for="' + prefix + '-temp">Temperature override</label>' +
+    '<input id="' + prefix + '-temp" name="temperature" class="input" inputmode="decimal" placeholder="e.g. 0.2 — blank passes through" value="' + esc(temperature) + '">' +
+    '</div>' +
+    '<div class="field">' +
+    '<label class="label" for="' + prefix + '-max">max_tokens cap</label>' +
+    '<input id="' + prefix + '-max" name="maxTokensCap" class="input" inputmode="numeric" placeholder="e.g. 512 — blank passes through" value="' + esc(maxTokens) + '">' +
+    '</div>' +
+    '<div class="field" style="grid-column:1/-1;margin-bottom:0">' +
+    '<label class="label" for="' + prefix + '-strip">Strip request fields (comma separated)</label>' +
+    '<input id="' + prefix + '-strip" name="stripParams" class="input" placeholder="logit_bias, seed, presence_penalty" value="' + esc(strip) + '">' +
+    '</div></div>';
+}
+
+function strategySelect(name, selected) {
+  return '<select name="' + name + '">' + ROUTING_STRATEGIES.map(function (strategy) {
+    return '<option value="' + strategy + '"' + (strategy === selected ? ' selected' : '') + '>' + STRATEGY_LABELS[strategy] + '</option>';
+  }).join('') + '</select>';
+}
+
+function renderModels() {
+  var header = pageHeader('layer 2 · virtual models', 'Proxy models',
+    'A proxy model is the alias clients call. It owns a routing strategy, an ordered chain of upstream models, and the transforms the MITM layer applies to the payload on the way out.',
+    '<button class="btn primary" data-action="toggle-create-proxy">' + (ui.showCreateProxy ? 'Close form' : 'New proxy model') + '</button>');
+
+  var createForm = '';
+  if (ui.showCreateProxy) {
+    createForm = panel({
+      title: 'Create proxy model', subtitle: 'A new alias on the /v1 surface',
+      body: '<form data-form="create-proxy">' +
+        '<div class="cols-2">' +
+        '<div class="field"><label class="label" for="np-slug">Slug (exposed as `model`)</label>' +
+        '<input id="np-slug" name="slug" class="input mono" placeholder="proxy-support" required></div>' +
+        '<div class="field"><label class="label" for="np-name">Display name</label>' +
+        '<input id="np-name" name="displayName" class="input" placeholder="Proxy Support" required></div>' +
+        '<div class="field" style="grid-column:1/-1"><label class="label" for="np-desc">Description</label>' +
+        '<input id="np-desc" name="description" class="input" placeholder="What this lane is for"></div>' +
+        '<div class="field"><label class="label" for="np-strategy">Routing strategy</label>' + strategySelect('strategy', 'priority') + '</div>' +
+        '</div>' +
+        '<div class="divider"><p class="label">Transform policy</p>' + transformFields('np', {}) + '</div>' +
+        '<div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn primary" type="submit">Create alias</button></div>' +
+        '</form>'
+    });
+  }
+
+  var cards = state.proxies.map(function (model) {
+    var chain = targetsOf(model);
+    var isOpen = ui.openProxyId === model.id;
+    var html = '<div style="padding:18px 20px">' +
+      '<div class="row between" style="align-items:flex-start">' +
+      '<div class="grow">' +
+      '<div class="row">' +
+      '<h2 class="mono white" style="font-size:13px;font-weight:600">' + esc(model.slug) + '</h2>' +
+      badge(STRATEGY_LABELS[model.strategy] || model.strategy, 'violet') +
+      (model.enabled ? badge('enabled', 'green') : badge('disabled', 'rose')) +
+      '<span class="small dim">' + esc(model.displayName) + '</span>' +
+      '</div>' +
+      '<p class="small muted" style="margin-top:6px;max-width:640px">' + esc(model.description || 'No description.') + '</p>' +
+      '<div class="flow mt12">' + (chain.length === 0
+        ? '<span class="tiny" style="color:rgba(252,211,77,.85)">No upstream targets yet.</span>'
+        : chain.map(function (entry, index) {
+          return (index > 0 ? '<span class="arrow">→</span>' : '') +
+            '<span class="pill' + (entry.target.enabled ? '' : ' off') + '" title="priority ' + entry.target.priority + ' · weight ' + entry.target.weight + '">' +
+            '<span class="dot ' + dotFor(entry.provider) + '"></span>' +
+            entry.target.priority + '. ' + esc(entry.provider.slug + '/' + entry.upstream.upstreamId) + '</span>';
+        }).join('')) + '</div>' +
+      '<div class="row mt12" style="gap:6px">' + transformBadges(model.transforms) + badge(model.rateLimitPerMinute + '/min', '') + '</div>' +
+      '</div>' +
+      '<div class="row" style="flex:0 0 auto">' +
+      '<a class="btn sm" href="#/playground" data-action="try-model" data-slug="' + esc(model.slug) + '">Try</a>' +
+      '<button class="btn sm" data-action="open-proxy" data-id="' + model.id + '">' + (isOpen ? 'Collapse' : 'Edit') + '</button>' +
+      '<button class="btn sm" data-action="toggle-proxy" data-id="' + model.id + '">' + (model.enabled ? 'Disable' : 'Enable') + '</button>' +
+      '</div></div></div>';
+
+    if (isOpen) {
+      var editing = ui.editProxyId === model.id;
+      var available = state.upstreams.filter(function (upstream) {
+        return !chain.some(function (entry) { return entry.upstream.id === upstream.id; });
+      });
+      var nextPriority = chain.length + 1;
+
+      html += '<div style="border-top:1px solid rgba(26,35,48,.7);padding:18px 20px">';
+      if (editing) {
+        html += '<form data-form="edit-proxy" data-id="' + model.id + '">' +
+          '<div class="cols-2">' +
+          '<div class="field"><label class="label" for="ep-name-' + model.id + '">Display name</label>' +
+          '<input id="ep-name-' + model.id + '" name="displayName" class="input" value="' + esc(model.displayName) + '" required></div>' +
+          '<div class="field"><label class="label" for="ep-strategy-' + model.id + '">Routing strategy</label>' + strategySelect('strategy', model.strategy) + '</div>' +
+          '<div class="field" style="grid-column:1/-1"><label class="label" for="ep-desc-' + model.id + '">Description</label>' +
+          '<input id="ep-desc-' + model.id + '" name="description" class="input" value="' + esc(model.description) + '"></div>' +
+          '<div class="field"><label class="label" for="ep-rl-' + model.id + '">Rate limit / minute</label>' +
+          '<input id="ep-rl-' + model.id + '" name="rateLimitPerMinute" class="input" inputmode="numeric" value="' + esc(model.rateLimitPerMinute) + '"></div>' +
+          '<div class="field"><label class="label" for="ep-cr-' + model.id + '">Capture policy</label>' +
+          '<div class="row" style="gap:14px">' +
+          '<label class="row tiny muted" style="gap:6px;cursor:pointer"><input type="checkbox" name="captureRequests"' + (model.captureRequests ? ' checked' : '') + '> request body</label>' +
+          '<label class="row tiny muted" style="gap:6px;cursor:pointer"><input type="checkbox" name="captureResponses"' + (model.captureResponses ? ' checked' : '') + '> response body</label>' +
+          '</div></div>' +
+          '</div>' +
+          '<div class="divider"><p class="label">Transform policy</p>' + transformFields('ep-' + model.id, model.transforms) + '</div>' +
+          '<div class="row" style="justify-content:flex-end;margin-top:16px">' +
+          '<button class="btn" type="button" data-action="cancel-edit">Cancel</button>' +
+          '<button class="btn primary" type="submit">Save changes</button></div></form>';
+      } else {
+        html += '<p class="small dim">Select “Edit” to change this alias.</p>';
+      }
+
+      html += '<div class="divider"><p class="label">Upstream chain</p><div class="stack-sm mt12">';
+      if (chain.length === 0) {
+        html += '<p class="tiny" style="color:rgba(252,211,77,.85)">No targets. Add one below so the proxy can route requests.</p>';
+      }
+      chain.forEach(function (entry) {
+        var credential = entry.provider.kind === 'mock'
+          ? badge('simulator', 'blue')
+          : (resolveCredential(entry.provider.apiKeyEnv) ? badge('credential ok', 'green') : badge('credential missing', 'amber'));
+        html += '<div class="row" style="padding:9px 12px;border:1px solid rgba(26,35,48,.8);border-radius:12px;background:rgba(8,11,17,.6);gap:10px">' +
+          '<span class="mono" style="font-size:11.5px;color:#dbe5ef">' + esc(entry.provider.slug + '/' + entry.upstream.upstreamId) + '</span>' +
+          '<span class="tiny dim">' + esc(entry.upstream.label) + '</span>' + credential +
+          '<span class="mono tiny dim" style="margin-left:auto">$' + entry.upstream.inputUsdPer1m + '/$' + entry.upstream.outputUsdPer1m + ' per 1M</span>' +
+          '<input class="input tiny" data-change="priority" data-id="' + entry.target.id + '" inputmode="numeric" value="' + entry.target.priority + '" title="Priority (1 runs first)">' +
+          '<button class="btn sm" data-action="toggle-target" data-id="' + entry.target.id + '">' + (entry.target.enabled ? 'Pause' : 'Resume') + '</button>' +
+          '<button class="btn danger" data-action="delete-target" data-id="' + entry.target.id + '">Remove</button>' +
+          '</div>';
+      });
+      html += '</div>' +
+        '<form class="row row-end mt16" data-form="add-target" data-id="' + model.id + '" style="gap:10px">' +
+        '<div class="grow" style="min-width:220px"><label class="label" for="at-' + model.id + '">Add upstream model</label>' +
+        '<select id="at-' + model.id + '" name="upstreamModelId" required>' +
+        '<option value="">Select an upstream…</option>' +
+        available.map(function (upstream) {
+          var provider = providerOf(upstream);
+          var tag = provider.kind === 'mock' ? ' · simulator' : (resolveCredential(provider.apiKeyEnv) ? ' · credential ok' : ' · credential missing');
+          return '<option value="' + upstream.id + '">' + esc(provider.slug + '/' + upstream.upstreamId) + tag + '</option>';
+        }).join('') +
+        '</select></div>' +
+        '<div style="width:96px"><label class="label" for="ap-' + model.id + '">Priority</label>' +
+        '<input id="ap-' + model.id + '" name="priority" class="input" inputmode="numeric" value="' + nextPriority + '"></div>' +
+        '<button class="btn primary" type="submit"' + (available.length === 0 ? ' disabled' : '') + '>Add target</button>' +
+        '</form></div>';
+
+      html += '<div class="divider row" style="justify-content:flex-end">' +
+        '<button class="btn danger" data-action="delete-proxy" data-id="' + model.id + '">Delete proxy model</button></div>';
+      html += '</div>';
+    }
+
+    return '<section class="panel' + (isOpen ? ' accent' : '') + '">' + html + '</section>';
+  }).join('');
+
+  return '<div class="stack-lg">' + header + alerts() + createForm +
+    '<div class="stack">' + cards + '</div></div>';
+}
+/* =====================================================================
+   VIEW · UPSTREAMS
+   ===================================================================== */
+
+var KIND_TONE = { openai: 'green', anthropic: 'amber', mock: 'blue' };
+
+function renderUpstreams() {
+  var header = pageHeader('layer 1 · real models', 'Upstreams',
+    'Providers the proxy can reach and the real models they serve. Credentials are never stored in the schema — a provider only records the name of the environment variable that holds it. In this single-file build you can paste a key below: it is kept in localStorage, sent only to that provider, and every failure falls over to the next target.',
+    '<button class="btn primary" data-action="toggle-provider-form">' + (ui.showProviderForm ? 'Close form' : 'Add provider') + '</button>');
+
+  var providerForm = '';
+  if (ui.showProviderForm) {
+    providerForm = panel({
+      title: 'Register provider', subtitle: 'An OpenAI-compatible or Anthropic-style endpoint',
+      body: '<form data-form="create-provider">' +
+        '<div class="cols-2">' +
+        '<div class="field"><label class="label" for="pr-slug">Slug</label>' +
+        '<input id="pr-slug" name="slug" class="input mono" placeholder="groq" required></div>' +
+        '<div class="field"><label class="label" for="pr-name">Display name</label>' +
+        '<input id="pr-name" name="name" class="input" placeholder="Groq" required></div>' +
+        '<div class="field"><label class="label" for="pr-kind">Adapter kind</label>' +
+        '<select id="pr-kind" name="kind">' + PROVIDER_KINDS.map(function (kind) {
+          return '<option value="' + kind + '">' + (kind === 'mock' ? 'mock (local simulator)' : kind) + '</option>';
+        }).join('') + '</select></div>' +
+        '<div class="field"><label class="label" for="pr-url">Base URL</label>' +
+        '<input id="pr-url" name="baseUrl" class="input mono" placeholder="https://api.groq.com/openai/v1" required></div>' +
+        '<div class="field" style="grid-column:1/-1"><label class="label" for="pr-env">Credential env var name</label>' +
+        '<input id="pr-env" name="apiKeyEnv" class="input mono" placeholder="GROQ_API_KEY">' +
+        '<p class="hint">The proxy resolves <span class="mono">process.env[NAME]</span> (here: the credential store) at request time. Missing credential ⇒ the target is skipped and the chain fails over.</p></div>' +
+        '</div>' +
+        '<div class="row" style="justify-content:flex-end"><button class="btn primary" type="submit">Register provider</button></div>' +
+        '</form>'
+    });
+  }
+
+  var cards = state.providers.map(function (provider) {
+    var models = state.upstreams.filter(function (upstream) { return upstream.providerId === provider.id; });
+    var credential = resolveCredential(provider.apiKeyEnv);
+
+    var rows = models.length === 0
+      ? '<tr><td colspan="6" class="dim">No models registered for this provider.</td></tr>'
+      : models.map(function (model) {
+        return '<tr' + (model.enabled ? '' : ' style="opacity:.5"') + '>' +
+          '<td class="mono" style="color:#dbe5ef">' + esc(model.upstreamId) + '</td>' +
+          '<td class="muted">' + esc(model.label) + '</td>' +
+          '<td class="mono dim">' + fmtNum(model.contextWindow) + '</td>' +
+          '<td class="mono muted">' + model.inputUsdPer1m + '</td>' +
+          '<td class="mono muted">' + model.outputUsdPer1m + '</td>' +
+          '<td class="right"><div class="row" style="justify-content:flex-end;gap:6px">' +
+          '<button class="btn sm" data-action="toggle-upstream" data-id="' + model.id + '">' + (model.enabled ? 'Pause' : 'Resume') + '</button>' +
+          '<button class="btn danger" data-action="delete-upstream" data-id="' + model.id + '">Remove</button>' +
+          '</div></td></tr>';
+      }).join('');
+
+    var credentialRow = provider.kind === 'mock'
+      ? '<p class="hint">The mock adapter never calls the network, so no credential is required.</p>'
+      : '<form class="row row-end" data-form="set-credential" data-id="' + provider.id + '" style="gap:8px">' +
+        '<div class="grow" style="min-width:200px"><label class="label" for="cred-' + provider.id + '">$' + esc(provider.apiKeyEnv) + '</label>' +
+        '<input id="cred-' + provider.id + '" name="credential" class="input mono" type="password" autocomplete="off" placeholder="' +
+        (credential ? '•••••••••••• (stored in this browser)' : 'paste a key to enable live calls') + '"></div>' +
+        '<button class="btn" type="submit">Save key</button>' +
+        (credential ? '<button class="btn danger" type="button" data-action="clear-credential" data-id="' + provider.id + '">Forget</button>' : '') +
+        '</form>';
+
+    var html = '<div style="padding:18px 20px">' +
+      '<div class="row between" style="align-items:flex-start">' +
+      '<div class="grow">' +
+      '<div class="row">' +
+      '<h2 class="mono white" style="font-size:13px;font-weight:600">' + esc(provider.slug) + '</h2>' +
+      badge(provider.kind, KIND_TONE[provider.kind] || '') +
+      (provider.enabled ? badge('enabled', 'green') : badge('disabled', 'rose')) +
+      (provider.kind === 'mock' ? badge('no credential needed', 'blue')
+        : (credential ? badge('credential detected', 'green') : badge('credential missing', 'amber'))) +
+      '</div>' +
+      '<p class="small muted" style="margin-top:8px">' + esc(provider.name) + ' · <span class="mono dim">' + esc(provider.baseUrl) + '</span></p>' +
+      '<p class="mono tiny dim" style="margin-top:4px">credential env: $' + esc(provider.apiKeyEnv) +
+      (provider.kind === 'mock' ? ' (not used)' : (credential ? ' (set in this browser)' : ' (unset — target will fail over)')) + '</p>' +
+      '</div>' +
+      '<div class="row" style="flex:0 0 auto">' +
+      '<button class="btn sm" data-action="toggle-provider" data-id="' + provider.id + '">' + (provider.enabled ? 'Disable' : 'Enable') + '</button>' +
+      '<button class="btn danger" data-action="delete-provider" data-id="' + provider.id + '">Delete</button>' +
+      '</div></div>' +
+      '<div class="mt16">' + credentialRow + '</div>' +
+      '</div>' +
+      '<div style="border-top:1px solid rgba(26,35,48,.7)"><div class="scroll-thin" style="overflow-x:auto">' +
+      '<table class="table"><thead><tr>' +
+      '<th>Upstream model id</th><th>Label</th><th>Context</th><th>$/1M in</th><th>$/1M out</th><th class="right">Actions</th>' +
+      '</tr></thead><tbody>' + rows + '</tbody></table></div></div>' +
+      '<form class="row row-end" data-form="add-upstream" data-id="' + provider.id + '" style="padding:16px 20px;border-top:1px solid rgba(26,35,48,.7);gap:10px">' +
+      '<div class="grow" style="min-width:160px"><label class="label" for="um-id-' + provider.id + '">Model id</label>' +
+      '<input id="um-id-' + provider.id + '" name="upstreamId" class="input mono" placeholder="gpt-4.1-mini" required></div>' +
+      '<div class="grow" style="min-width:140px"><label class="label" for="um-label-' + provider.id + '">Label</label>' +
+      '<input id="um-label-' + provider.id + '" name="label" class="input" placeholder="GPT-4.1 mini"></div>' +
+      '<div style="width:106px"><label class="label" for="um-ctx-' + provider.id + '">Context</label>' +
+      '<input id="um-ctx-' + provider.id + '" name="contextWindow" class="input" inputmode="numeric" value="128000"></div>' +
+      '<div style="width:80px"><label class="label" for="um-in-' + provider.id + '">$/1M in</label>' +
+      '<input id="um-in-' + provider.id + '" name="inputUsdPer1m" class="input" inputmode="decimal" value="0"></div>' +
+      '<div style="width:80px"><label class="label" for="um-out-' + provider.id + '">$/1M out</label>' +
+      '<input id="um-out-' + provider.id + '" name="outputUsdPer1m" class="input" inputmode="decimal" value="0"></div>' +
+      '<button class="btn primary" type="submit">Add model</button>' +
+      '</form>';
+
+    return '<section class="panel">' + html + '</section>';
+  }).join('');
+
+  return '<div class="stack-lg">' + header + alerts() + providerForm + '<div class="stack">' + cards + '</div></div>';
+}
+
+/* =====================================================================
+   VIEW · TRAFFIC LOG
+   ===================================================================== */
+
+function pretty(value) {
+  if (value === null || value === undefined) return '—';
+  try { return JSON.stringify(value, null, 2); } catch (error) { return String(value); }
+}
+
+function renderTraffic() {
+  var logs = filteredLogs();
+  var selected = null;
+  if (ui.selectedLogId) logs.forEach(function (log) { if (log.id === ui.selectedLogId) selected = log; });
+  if (!selected && logs.length > 0) selected = logs[0];
+
+  var modelOptions = ['all'].concat(state.proxies.map(function (model) { return model.slug; }));
+  var header = pageHeader('layer 4 · capture', 'Traffic log',
+    'Every exchange the proxy handled: the payload it received, the payload it forwarded, the upstream attempts it made, and the response it returned. Credentials are redacted before they are captured.',
+    '<select class="input auto" data-change="filter-model" style="width:auto">' +
+    modelOptions.map(function (slug) {
+      return '<option value="' + esc(slug) + '"' + (ui.filterModel === slug ? ' selected' : '') + '>' + (slug === 'all' ? 'All proxy models' : esc(slug)) + '</option>';
+    }).join('') + '</select>' +
+    '<select class="input" data-change="filter-status" style="width:auto">' +
+    '<option value="all"' + (ui.filterStatus === 'all' ? ' selected' : '') + '>Any status</option>' +
+    '<option value="ok"' + (ui.filterStatus === 'ok' ? ' selected' : '') + '>200 only</option>' +
+    '<option value="error"' + (ui.filterStatus === 'error' ? ' selected' : '') + '>Errors only</option>' +
+    '</select>' +
+    '<button class="btn" data-action="refresh">Refresh</button>' +
+    '<button class="btn" data-action="clear-logs">Clear</button>');
+
+  var tableBody;
+  if (logs.length === 0) {
+    tableBody = '<div class="empty"><span class="strong">Nothing captured yet.</span>Send a request from the playground or call the pipeline to record an exchange.</div>';
+  } else {
+    tableBody = '<div class="table-scroll scroll-thin"><table class="table"><thead><tr>' +
+      '<th>When</th><th>Status</th><th>Proxy model</th><th>Upstream</th><th class="right">ms</th><th class="right">tok</th>' +
+      '</tr></thead><tbody>' +
+      logs.map(function (log) {
+        return '<tr class="clickable' + (selected && selected.id === log.id ? ' selected' : '') + '" data-action="select-log" data-id="' + log.id + '">' +
+          '<td class="muted" style="white-space:nowrap">' + timeAgo(log.createdAt) + '</td>' +
+          '<td><span class="badge ' + (log.status === 200 ? 'green' : 'rose') + '" style="font-family:ui-monospace,Menlo,monospace">' + log.status + '</span></td>' +
+          '<td class="mono" style="color:#dbe5ef">' + esc(log.proxyModelSlug || '—') +
+          (log.simulated ? ' <span class="tiny" style="color:rgba(125,211,252,.85);text-transform:uppercase;letter-spacing:.1em">sim</span>' : '') + '</td>' +
+          '<td class="mono dim">' + esc(log.upstreamModel ? log.providerSlug + '/' + log.upstreamModel : '—') + '</td>' +
+          '<td class="mono muted right">' + log.latencyMs + '</td>' +
+          '<td class="mono muted right">' + fmtNum(log.totalTokens) + '</td>' +
+          '</tr>';
+      }).join('') + '</tbody></table></div>';
+  }
+
+  var detail = '';
+  if (!selected) {
+    detail = panel({ title: 'Exchange detail', body: '<p class="empty">Select an exchange on the left to inspect it.</p>' });
+  } else {
+    var attempts = (selected.attempts || []).length === 0
+      ? '<p class="small dim">No upstream call was made.</p>'
+      : (selected.attempts || []).map(function (attempt) {
+        var tone = attempt.status === 'ok' ? 'green' : (attempt.status === 'simulated' ? 'blue' : 'rose');
+        return '<div class="attempt">' +
+          '<span class="mono" style="font-size:11px;color:#dbe5ef">' + esc(attempt.provider + '/' + attempt.upstreamModel) + '</span>' +
+          badge(attempt.status, tone) +
+          '<span class="mono tiny dim">' + attempt.latencyMs + ' ms</span>' +
+          (attempt.error ? '<span class="err">' + esc(attempt.error) + '</span>' : '') +
+          '</div>';
+      }).join('');
+
+    var rewrites = (selected.appliedTransforms || []).length === 0 ? '' :
+      '<div class="mt16"><p class="label">MITM rewrites</p><ul class="notes">' +
+      selected.appliedTransforms.map(function (note) { return '<li>' + esc(note) + '</li>'; }).join('') + '</ul></div>';
+
+    detail = panel({
+      title: 'Exchange detail', subtitle: esc(selected.requestId),
+      body: '<div class="cols-2">' +
+        kv('Route', (selected.method || 'POST') + ' ' + (selected.path || '/v1/chat/completions')) +
+        kv('Captured', new Date(selected.createdAt).toLocaleString()) +
+        kv('Proxy model', selected.proxyModelSlug || '—') +
+        kv('Resolved upstream', selected.upstreamModel ? selected.providerSlug + '/' + selected.upstreamModel : 'not routed') +
+        kv('Client key', selected.clientKeyName || '—') +
+        kv('Usage', selected.promptTokens + ' in / ' + selected.completionTokens + ' out') +
+        kv('Latency', selected.latencyMs + ' ms') +
+        kv('Cost', '$' + Number(selected.costUsd || 0).toFixed(6)) +
+        '</div>' +
+        '<div class="mt16"><p class="label">Routing attempts</p><div class="stack-sm">' + attempts + '</div></div>' +
+        rewrites +
+        (selected.error ? '<div class="alert error mt16">' + esc(selected.error) + '</div>' : '')
+    }) +
+      panel({ title: 'Request headers (redacted)', body: codeBlock(pretty(selected.requestHeaders)) }) +
+      panel({ title: 'Request body (as forwarded)', body: codeBlock(pretty(selected.requestBody)) }) +
+      panel({ title: 'Response body (as returned)', body: codeBlock(pretty(selected.responseBody)) });
+  }
+
+  return '<div class="stack-lg">' + header + alerts() +
+    '<div class="cols-split">' +
+    panel({ title: 'Exchanges (' + logs.length + ')', flush: true, body: tableBody, actions: '<span class="tiny dim">stored in localStorage · newest first</span>' }) +
+    '<div class="stack">' + detail + '</div>' +
+    '</div></div>';
+}
+/* =====================================================================
+   VIEW · PLAYGROUND
+   ===================================================================== */
+
+var EXAMPLE_PROMPTS = [
+  'Explain what a proxy model is in one sentence.',
+  'Draft a two-line status update for a payments outage.',
+  'Name three risks of a man-in-the-middle API gateway.'
+];
+
+function activeKey(list, preferred) {
+  var found = null;
+  list.forEach(function (key) { if (key.token === preferred) found = key; });
+  if (found) return found;
+  var firstEnabled = null;
+  list.forEach(function (key) { if (!firstEnabled && key.enabled) firstEnabled = key; });
+  return firstEnabled || list[0] || null;
+}
+
+function renderPlayground() {
+  var models = state.proxies;
+  var key = activeKey(state.keys, ui.playwrightKey);
+  if (key) ui.playwrightKey = key.token;
+
+  var selectedModel = null;
+  models.forEach(function (model) { if (model.slug === ui.playwrightModel) selectedModel = model; });
+  if (!selectedModel) {
+    selectedModel = models.filter(function (model) { return model.enabled; })[0] || models[0] || null;
+    ui.playwrightModel = selectedModel ? selectedModel.slug : '';
+  }
+
+  var chainPills = '';
+  if (selectedModel) {
+    var chain = targetsOf(selectedModel);
+    chainPills = '<div class="flow mt12">' + badge(STRATEGY_LABELS[selectedModel.strategy] || selectedModel.strategy, 'violet') +
+      (chain.length === 0 ? '<span class="tiny" style="color:rgba(252,211,77,.85)">no upstream targets</span>' :
+        chain.map(function (entry, index) {
+          return (index > 0 ? '<span class="arrow">→</span>' : '') +
+            '<span class="pill' + (entry.target.enabled ? '' : ' off') + '">' +
+            '<span class="dot ' + dotFor(entry.provider) + '"></span>' +
+            esc(entry.provider.slug + '/' + entry.upstream.upstreamId) + '</span>';
+        }).join('')) + '</div>';
+  }
+
+  var result = ui.playwrightResult;
+  var envelope = result && result.response ? result.response.proxy : null;
+  var content = '';
+  if (result && result.response && result.response.choices && result.response.choices[0]) {
+    content = result.response.choices[0].message.content || '';
+  }
+
+  var responseHtml;
+  if (!result) {
+    responseHtml = '<p class="empty">Send a request to see the answer, the rewrites and the upstream attempts.</p>';
+  } else {
+    var parts = '';
+    if (content) {
+      parts += '<div class="answer"><p class="who">assistant · ' + esc(String(result.response.model || '')) + '</p>' +
+        '<p class="text">' + esc(content) + '</p></div>';
+    } else {
+      var message = result.response && result.response.error ? result.response.error.message : 'The proxy returned an error body.';
+      parts += '<div class="alert error">' + esc(message) + '</div>';
+    }
+
+    if (envelope) {
+      var usage = (result.response && result.response.usage) || {};
+      parts += '<div class="cols-2 mt16">' +
+        kv('Resolved upstream', envelope.upstream_model || '—') +
+        kv('Provider', envelope.provider || '—') +
+        kv('Strategy', envelope.strategy || '—') +
+        kv('Upstream answered', envelope.simulated ? 'simulated' : 'live') +
+        kv('Proxy latency', (envelope.latency_ms || 0) + ' ms') +
+        kv('Cost', '$' + Number(envelope.cost_usd || 0).toFixed(6)) +
+        kv('Usage', (usage.prompt_tokens || 0) + ' in / ' + (usage.completion_tokens || 0) + ' out') +
+        kv('Traffic log id', result.logId || 'not captured') +
+        '</div>';
+    }
+
+    if (envelope && envelope.attempts && envelope.attempts.length > 0) {
+      parts += '<div class="mt16"><p class="label">Upstream attempts</p><div class="stack-sm">' +
+        envelope.attempts.map(function (attempt) {
+          var tone = attempt.status === 'ok' ? 'green' : (attempt.status === 'simulated' ? 'blue' : 'rose');
+          return '<div class="attempt">' +
+            '<span class="mono" style="font-size:11px;color:#dbe5ef">' + esc(attempt.provider + '/' + attempt.upstreamModel) + '</span>' +
+            badge(attempt.status, tone) +
+            '<span class="mono tiny dim">' + attempt.latencyMs + ' ms</span>' +
+            (attempt.error ? '<span class="err">' + esc(attempt.error) + '</span>' : '') +
+            '</div>';
+        }).join('') + '</div></div>';
+    }
+
+    if (envelope && envelope.applied_transforms && envelope.applied_transforms.length > 0) {
+      parts += '<div class="mt16"><p class="label">MITM rewrites applied</p><ul class="notes">' +
+        envelope.applied_transforms.map(function (note) { return '<li>' + esc(note) + '</li>'; }).join('') + '</ul></div>';
+    }
+    responseHtml = parts;
+  }
+
+  var header = pageHeader('end to end', 'Playground',
+    'Sends a real request through the same pipeline as <span class="mono" style="color:#b9c7d5">POST /v1/chat/completions</span>: authenticate, resolve the alias, rewrite the payload, route with failover, capture the exchange.',
+    '');
+
+  var builder = panel({
+    title: 'Request builder',
+    body: '<form data-form="playground-send">' +
+      '<div class="field"><label class="label" for="pg-model">Proxy model (`model` field)</label>' +
+      '<select id="pg-model" name="model" data-input="playwrightModel">' +
+      models.map(function (model) {
+        return '<option value="' + esc(model.slug) + '"' + (model.slug === ui.playwrightModel ? ' selected' : '') + (model.enabled ? '' : ' disabled') + '>' +
+          esc(model.slug) + ' — ' + esc(model.displayName) + (model.enabled ? '' : ' (disabled)') + '</option>';
+      }).join('') + '</select>' + chainPills + '</div>' +
+      '<div class="field"><label class="label" for="pg-prompt">User message</label>' +
+      '<textarea id="pg-prompt" name="prompt" rows="4" data-input="playwrightPrompt">' + esc(ui.playwrightPrompt) + '</textarea>' +
+      '<div class="row mt8" style="gap:6px">' +
+      EXAMPLE_PROMPTS.map(function (example) {
+        return '<button type="button" class="chip" data-action="fill-prompt" data-prompt="' + esc(example) + '">' + esc(example.slice(0, 30)) + '…</button>';
+      }).join('') + '</div></div>' +
+      '<div class="cols-2">' +
+      '<div class="field"><label class="label" for="pg-temp">temperature</label>' +
+      '<input id="pg-temp" name="temperature" class="input" inputmode="decimal" placeholder="omit to pass through"></div>' +
+      '<div class="field"><label class="label" for="pg-max">max_tokens</label>' +
+      '<input id="pg-max" name="max_tokens" class="input" inputmode="numeric" placeholder="omit to pass through"></div>' +
+      '</div>' +
+      '<div class="field"><label class="label" for="pg-extra">Extra request fields (JSON)</label>' +
+      '<textarea id="pg-extra" name="extra" class="input mono" rows="4">' + esc('{\n  "logit_bias": { "50256": -100 },\n  "seed": 7\n}') + '</textarea>' +
+      '<p class="hint">Fields listed in a proxy model\'s strip policy disappear before the upstream call — check the rewrites list after sending.</p></div>' +
+      '<div class="field"><label class="label" for="pg-key">Authenticate as</label>' +
+      '<select id="pg-key" name="keyToken" data-input="playwrightKey">' +
+      state.keys.map(function (entry) {
+        return '<option value="' + esc(entry.token) + '"' + (key && entry.token === key.token ? ' selected' : '') + '>' +
+          esc(entry.name) + ' · ' + esc(entry.token.slice(0, 12)) + '…' + (entry.enabled ? '' : ' (disabled)') + '</option>';
+      }).join('') + '</select></div>' +
+      '<div class="row">' +
+      '<button class="btn primary" type="submit"' + (ui.busy === 'send' ? ' disabled' : '') + '>' +
+      (ui.busy === 'send' ? '<span class="spinner"></span> Routing…' : 'Send through proxy') + '</button>' +
+      (result && result.logId ? '<a class="link" href="#/traffic">View capture →</a>' : '') +
+      '</div>' +
+      '</form>'
+  });
+
+  var curlBody = JSON.stringify({
+    model: ui.playwrightModel || 'proxy-fast',
+    messages: [{ role: 'user', content: String(ui.playwrightPrompt || 'Hello').slice(0, 80) }]
+  });
+  var curl = [
+    'curl ' + proxyBase() + '/v1/chat/completions \\',
+    '  -H "Authorization: Bearer ' + ((key && key.token) || 'pxy_…') + '" \\',
+    '  -H "Content-Type: application/json" \\',
+    "  -d '" + curlBody + "'"
+  ].join('\n');
+
+  var keysPanel = panel({
+    title: 'Client keys', subtitle: 'Tokens accepted on the /v1 surface',
+    body: '<div class="stack-sm">' +
+      state.keys.map(function (entry) {
+        return '<div class="row" style="padding:9px 12px;border:1px solid rgba(26,35,48,.7);border-radius:12px;background:rgba(8,11,17,.6);gap:8px">' +
+          '<div class="grow" style="min-width:0">' +
+          '<p class="small strong">' + esc(entry.name) + '</p>' +
+          '<p class="mono tiny dim" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(entry.token) + '</p>' +
+          '<p class="tiny dim">' + (entry.lastUsedAt ? 'last used ' + timeAgo(entry.lastUsedAt) : 'never used') + '</p>' +
+          '</div>' +
+          (entry.enabled ? badge('active', 'green') : badge('revoked', 'rose')) +
+          '<button class="btn sm" data-action="copy-key" data-id="' + entry.id + '">Copy</button>' +
+          '<button class="btn sm" data-action="toggle-key" data-id="' + entry.id + '">' + (entry.enabled ? 'Revoke' : 'Restore') + '</button>' +
+          '</div>';
+      }).join('') +
+      '</div>' +
+      '<form class="row row-end mt12" data-form="create-key" style="gap:8px">' +
+      '<div class="grow" style="min-width:180px"><label class="label" for="ck-name">New key name</label>' +
+      '<input id="ck-name" name="name" class="input" placeholder="Internal search service" required></div>' +
+      '<button class="btn primary" type="submit">Mint key</button></form>'
+  });
+
+  return '<div class="stack-lg">' + header + alerts() +
+    '<div class="cols-main">' +
+    '<div class="stack">' + builder + panel({ title: 'Wire example', subtitle: 'Exactly what an SDK would send', body: codeBlock(curl) }) + '</div>' +
+    '<div class="stack">' +
+    panel({
+      title: 'Response',
+      subtitle: result
+        ? 'HTTP ' + result.status + ' · ' + (result.durationMs || 0) + ' ms · key “' + esc(result.keyName || '—') + '”'
+        : 'Nothing sent yet',
+      actions: result ? badge('HTTP ' + result.status, result.status === 200 ? 'green' : 'rose') : '',
+      body: responseHtml
+    }) +
+    (result ? '<div class="grid-2">' +
+      panel({ title: 'Request as forwarded', body: codeBlock(pretty(result.request)) }) +
+      panel({ title: 'Raw response', body: codeBlock(pretty(result.response)) }) + '</div>' : '') +
+    keysPanel +
+    '</div></div></div>';
+}
+
+/* =====================================================================
+   VIEW · SCHEMA & API
+   ===================================================================== */
+
+var TABLES = [
+  {
+    name: 'providers', layer: '1 · upstream',
+    purpose: 'An endpoint the proxy can talk to. Stores the credential location, never the secret.',
+    columns: [
+      ['id', 'uuid pk', 'gen_random_uuid()'],
+      ['slug', 'text unique', 'openai · anthropic · local-sim'],
+      ['name', 'text', 'display name'],
+      ['kind', 'text', 'openai | anthropic | mock adapter'],
+      ['base_url', 'text', 'e.g. https://api.openai.com/v1'],
+      ['api_key_env', 'text', 'name of the env var holding the key'],
+      ['enabled', 'bool', 'false ⇒ every target on this provider is skipped'],
+      ['created_at', 'timestamptz', 'default now()']
+    ],
+    relations: ['1 → N upstream_models'], constraints: ['unique(slug)']
+  },
+  {
+    name: 'upstream_models', layer: '1 · upstream',
+    purpose: 'A real model that exists at a provider, with its price table for cost accounting.',
+    columns: [
+      ['id', 'uuid pk', ''],
+      ['provider_id', 'uuid fk', '→ providers.id · on delete cascade'],
+      ['upstream_id', 'text', 'model name the provider expects'],
+      ['label', 'text', 'human label'],
+      ['context_window', 'int', 'tokens'],
+      ['input_usd_per_1m', 'float8', 'prompt price'],
+      ['output_usd_per_1m', 'float8', 'completion price'],
+      ['enabled', 'bool', 'pause this model without deleting it']
+    ],
+    relations: ['N → 1 providers', '1 → N proxy_targets'], constraints: ['unique(provider_id, upstream_id)']
+  },
+  {
+    name: 'proxy_models', layer: '2 · proxy',
+    purpose: 'The virtual model clients call. Owns routing strategy and transform policy.',
+    columns: [
+      ['id', 'uuid pk', ''],
+      ['slug', 'text unique', 'the `model` value on /v1'],
+      ['display_name', 'text', ''],
+      ['description', 'text', ''],
+      ['strategy', 'text', 'priority | round_robin | cheapest | fastest'],
+      ['transforms', 'jsonb', '{systemPrefix, temperature, maxTokensCap, stripParams}'],
+      ['capture_requests', 'bool', 'store the forwarded request body'],
+      ['capture_responses', 'bool', 'store the returned response body'],
+      ['rate_limit_per_minute', 'int', 'advisory budget per alias'],
+      ['enabled', 'bool', 'false ⇒ 403 model_disabled'],
+      ['created_at / updated_at', 'timestamptz', '']
+    ],
+    relations: ['1 → N proxy_targets'], constraints: ['unique(slug)']
+  },
+  {
+    name: 'proxy_targets', layer: '2 · proxy',
+    purpose: 'The routing table: an ordered, weighted chain of upstream models per proxy model.',
+    columns: [
+      ['id', 'uuid pk', 'primary key'],
+      ['proxy_model_id', 'uuid fk', '→ proxy_models.id · cascade'],
+      ['upstream_model_id', 'uuid fk', '→ upstream_models.id · cascade'],
+      ['priority', 'int', '1 runs first; ascending order = failover order'],
+      ['weight', 'int', 'share for weighted strategies'],
+      ['enabled', 'bool', 'pause a hop']
+    ],
+    relations: ['N → 1 proxy_models', 'N → 1 upstream_models'], constraints: ['unique(proxy_model_id, upstream_model_id)']
+  },
+  {
+    name: 'client_keys', layer: '3 · access',
+    purpose: 'Bearer tokens accepted on the /v1 surface; every request is attributed to one.',
+    columns: [
+      ['id', 'uuid pk', ''],
+      ['name', 'text', 'who owns the key'],
+      ['token', 'text unique', 'pxy_live_… / pxy_demo_…'],
+      ['enabled', 'bool', 'false ⇒ 403 key_disabled'],
+      ['note', 'text', ''],
+      ['last_used_at', 'timestamptz', 'touched by the auth step']
+    ],
+    relations: ['1 → N traffic_logs'], constraints: ['unique(token)']
+  },
+  {
+    name: 'traffic_logs', layer: '4 · capture',
+    purpose: 'The MITM evidence: what came in, what went out, which upstreams answered.',
+    columns: [
+      ['id / request_id', 'uuid / text', 'correlation ids'],
+      ['method / path / status', 'text/text/int', 'wire facts'],
+      ['proxy_model_slug', 'text', 'alias the client asked for'],
+      ['client_key_id', 'uuid fk', '→ client_keys.id · set null on delete'],
+      ['upstream_model / provider_slug', 'text', 'what actually answered'],
+      ['attempts', 'jsonb', '[{provider, upstreamModel, status, latencyMs, error}]'],
+      ['applied_transforms', 'jsonb', 'human-readable rewrite notes'],
+      ['simulated', 'bool', 'true when the local simulator answered'],
+      ['latency_ms / tokens / cost_usd', 'int/int/float8', 'accounting'],
+      ['error', 'text', 'failure reason for non-200 rows'],
+      ['request_headers', 'jsonb', 'credentials redacted before insert'],
+      ['request_body / response_body', 'jsonb', 'nullable per capture policy']
+    ],
+    relations: ['N → 1 client_keys', 'logs reference proxy_model_slug + upstream_model by value'],
+    constraints: ['index(created_at)', 'index(proxy_model_slug)']
+  }
+];
+
+var LIFECYCLE = [
+  'POST /v1/chat/completions            Authorization: Bearer pxy_…',
+  '  1. authenticate    client_keys.token  ──▶ 401/403 on miss   → traffic_logs(status≠200)',
+  '  2. parse           model + messages[] ──▶ 400 invalid_request',
+  '  3. resolve alias   proxy_models.slug  ──▶ 404 model_not_found / 403 model_disabled',
+  '  4. transform       systemPrefix · temperature · maxTokensCap · stripParams',
+  '  5. route           proxy_targets JOIN upstream_models JOIN providers',
+  '                     ORDER BY priority  (or cheapest / fastest / round_robin)',
+  '  6. call upstream   provider adapter:',
+  '                       kind=openai    →  {base_url}/chat/completions   Bearer $OPENAI_API_KEY',
+  '                       kind=anthropic →  {base_url}/v1/messages       x-api-key $ANTHROPIC_API_KEY',
+  '                       kind=mock      →  local simulator (no credential needed)',
+  '                     error / missing credential ⇒ next target in the chain (failover)',
+  '  7. relabel         response.model = proxy_models.slug, add proxy{…} envelope',
+  '  8. capture         INSERT traffic_logs(request, response, attempts, usage, latency)',
+  '  9. respond         JSON, or SSE chunks when the client sent stream:true'
+].join('\n');
+
+var ENDPOINTS = [
+  ['POST', '/v1/chat/completions', 'OpenAI-compatible completion through the proxy (streams on request)'],
+  ['GET', '/v1/models', 'Lists enabled proxy models only — upstream ids never leak'],
+  ['GET', '/api/proxy-models', 'Proxy models with their resolved routing chain'],
+  ['POST', '/api/proxy-models', 'Create an alias (slug, strategy, transform policy)'],
+  ['PATCH', '/api/proxy-models?id=', 'Update strategy, transforms, capture policy, enabled'],
+  ['DELETE', '/api/proxy-models?id=', 'Delete an alias and cascade its chain'],
+  ['POST', '/api/proxy-targets', 'Append an upstream model to a chain'],
+  ['PATCH', '/api/proxy-targets?id=', 'Re-prioritise, re-weight, pause a hop'],
+  ['DELETE', '/api/proxy-targets?id=', 'Remove a hop from the chain'],
+  ['GET/POST/PATCH/DELETE', '/api/providers', 'Manage upstream providers (credential env var name only)'],
+  ['POST/PATCH/DELETE', '/api/upstream-models', 'Manage the real model inventory and price table'],
+  ['GET/POST/PATCH/DELETE', '/api/keys', 'Mint, revoke and list client keys'],
+  ['GET / DELETE', '/api/traffic', 'Read captured exchanges / wipe the log'],
+  ['GET', '/api/traffic/[id]', 'One captured exchange in full'],
+  ['POST', '/api/playground', 'Console helper: runs the real pipeline with a stored key'],
+  ['GET', '/api/health', 'Liveness + database probe']
+];
+
+var DESIGN_NOTES = [
+  ['Alias ≠ model.', 'Clients only ever see proxy_models.slug. Swapping the behind-the-scenes provider is a row change in proxy_targets, not a client deploy.'],
+  ['Secrets stay out of the schema.', 'Providers store the name of an env var; the value is resolved per request, so a data dump never leaks a credential.'],
+  ['Policy as data.', 'Prompt injection, parameter pinning and field stripping live in proxy_models.transforms, so changing the rewrite on the wire needs no code change.'],
+  ['Everything is evidence.', 'A failed request still writes a traffic_logs row with its status and attempts, so auth failures and exhausted chains are debuggable.'],
+  ['Failover is ordered data.', 'The chain is just priority ordering; switching a proxy model from priority to cheapest or fastest reuses the same rows.'],
+  ['Capture is per alias.', 'capture_requests / capture_responses let a sensitive lane keep accounting without storing payloads.']
+];
+
+function counts() {
+  return {
+    providers: state.providers.length,
+    upstream_models: state.upstreams.length,
+    proxy_models: state.proxies.length,
+    proxy_targets: state.targets.length,
+    client_keys: state.keys.length,
+    traffic_logs: state.logs.length
+  };
+}
+
+function renderSchema() {
+  var rows = counts();
+  var layers = ['1 · upstream', '2 · proxy', '3 · access', '4 · capture'];
+
+  var map = '<div class="grid-4">' + layers.map(function (layer) {
+    return '<div class="stack-sm">' +
+      '<p class="label" style="color:rgba(53,224,200,.7)">' + layer + '</p>' +
+      TABLES.filter(function (t) { return t.layer === layer; }).map(function (t) {
+        return '<div style="padding:14px;border:1px solid rgba(26,35,48,.8);border-radius:12px;background:rgba(8,11,17,.6)">' +
+          '<div class="row between"><span class="mono white" style="font-size:12px;font-weight:600">' + t.name + '</span>' +
+          '<span class="mono tiny dim">' + fmtNum(rows[t.name]) + ' rows</span></div>' +
+          '<p class="small muted" style="margin-top:8px">' + t.purpose + '</p>' +
+          '<div class="stack-sm mt12" style="gap:3px">' + t.relations.map(function (r) {
+            return '<span class="mono tiny dim">' + r + '</span>';
+          }).join('') + '</div>' +
+          '</div>';
+      }).join('') + '</div>';
+  }).join('') + '</div>';
+
+  var tables = TABLES.map(function (t) {
+    return '<div style="padding:16px 20px">' +
+      '<div class="row">' +
+      '<h3 class="mono white" style="font-size:13px;font-weight:600">' + t.name + '</h3>' +
+      badge(t.layer, 'signal') +
+      t.constraints.map(function (c) { return badge(c, ''); }).join('') +
+      '</div>' +
+      '<p class="small muted" style="margin-top:6px">' + t.purpose + '</p>' +
+      '<div class="scroll-thin mt12" style="overflow-x:auto"><table class="table" style="min-width:520px"><thead><tr>' +
+      '<th>Column</th><th>Type</th><th>Notes</th></tr></thead><tbody>' +
+      t.columns.map(function (col) {
+        return '<tr><td class="mono" style="color:#dbe5ef">' + esc(col[0]) + '</td>' +
+          '<td class="mono dim">' + esc(col[1]) + '</td>' +
+          '<td class="muted">' + esc(col[2]) + '</td></tr>';
+      }).join('') + '</tbody></table></div></div>';
+  }).join('');
+
+  var endpoints = ENDPOINTS.map(function (row) {
+    return '<div class="row" style="padding:10px 20px;gap:10px">' +
+      '<span class="mono" style="width:150px;flex:0 0 auto;font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:rgba(53,224,200,.8)">' + row[0] + '</span>' +
+      '<span class="mono" style="font-size:11.5px;color:#dbe5ef">' + row[1] + '</span>' +
+      '<span class="small dim grow">' + row[2] + '</span></div>';
+  }).join('');
+
+  var clientExample = [
+    '# list the proxy models this key can call',
+    'curl ' + proxyBase() + '/v1/models \\',
+    '  -H "Authorization: Bearer pxy_demo_5f3a9c1b7d2e4f60"',
+    '',
+    '# call a proxy model',
+    'curl ' + proxyBase() + '/v1/chat/completions \\',
+    '  -H "Authorization: Bearer pxy_demo_5f3a9c1b7d2e4f60" \\',
+    '  -H "Content-Type: application/json" \\',
+    "  -d '{",
+    '    "model": "proxy-smart",',
+    '    "messages": [{"role": "user", "content": "Summarise the incident"}],',
+    '    "stream": true',
+    "  }'",
+    '',
+    '# response.model is the alias; the proxy envelope reveals the real route',
+    '# {',
+    '#   "model": "proxy-smart",',
+    '#   "proxy": {',
+    '#     "upstream_model": "claude-sonnet-4-20250514",',
+    '#     "provider": "anthropic",',
+    '#     "attempts": [',
+    '#       {"provider":"anthropic","upstreamModel":"claude-sonnet-4-20250514",',
+    '#        "status":"failed","error":"credential_missing: $ANTHROPIC_API_KEY ..."},',
+    '#       {"provider":"local-sim","upstreamModel":"sim-llama-3.1-8b","status":"simulated"}',
+    '#     ],',
+    '#     "applied_transforms": ["max_tokens capped at 900"],',
+    '#     "simulated": true, "latency_ms": 6, "log_id": "…"',
+    '#   }',
+    '# }'
+  ].join('\n');
+
+  var header = pageHeader('design document', 'Schema &amp; API',
+    'The relational model behind the proxy, the lifecycle of a proxied completion, and the endpoints that drive it. Row counts are read live from this browser\'s store — in the server build they come from PostgreSQL.', '');
+
+  return '<div class="stack-lg">' + header +
+    panel({ title: 'Entity map', subtitle: 'client → proxy → upstream, and the virtual model in front', body: map }) +
+    panel({ title: 'Tables', subtitle: 'Column-level detail, mirrored 1:1 in src/db/schema.ts', flush: true, body: '<div class="list-divide">' + tables + '</div>' }) +
+    '<div class="grid-2">' +
+    panel({ title: 'Request lifecycle', subtitle: 'What the MITM layer does per call', body: codeBlock(LIFECYCLE, true) }) +
+    '<div class="stack">' +
+    panel({ title: 'HTTP surface', subtitle: 'Proxy data plane + management plane', flush: true, body: '<div class="list-divide">' + endpoints + '</div>' }) +
+    panel({ title: 'Client example', subtitle: 'Any OpenAI SDK works against the proxy', body: codeBlock(clientExample) }) +
+    '</div></div>' +
+    panel({ title: 'Design notes', subtitle: 'Why the schema is split this way',
+      body: '<div class="grid-2" style="gap:12px">' + DESIGN_NOTES.map(function (note) {
+        return '<div style="padding:16px;border:1px solid rgba(26,35,48,.7);border-radius:12px;background:rgba(8,11,17,.5)">' +
+          '<p class="small" style="line-height:1.75;color:var(--muted)"><span class="strong">' + note[0] + '</span> ' + note[1] + '</p></div>';
+      }).join('') + '</div>' }) +
+    '</div>';
+}
+/* =====================================================================
+   ROUTER + RENDER
+   ===================================================================== */
+
+var SLUG_RE = /^[a-z0-9][a-z0-9._-]{1,48}$/;
+
+function applyHash() {
+  var raw = (typeof location !== 'undefined' && location.hash ? location.hash : '').replace(/^#\/?/, '');
+  var name = raw.split('?')[0];
+  var known = NAV.some(function (item) { return item.id === name; });
+  ui.view = known ? name : 'overview';
+}
+
+function render() {
+  var sidebar = document.getElementById('sidebar');
+  var view = document.getElementById('view');
+  if (!sidebar || !view) return;
+
+  sidebar.innerHTML = renderSidebar();
+
+  var html = '';
+  try {
+    if (ui.view === 'models') html = renderModels();
+    else if (ui.view === 'upstreams') html = renderUpstreams();
+    else if (ui.view === 'traffic') html = renderTraffic();
+    else if (ui.view === 'playground') html = renderPlayground();
+    else if (ui.view === 'schema') html = renderSchema();
+    else html = renderOverview();
+  } catch (error) {
+    html = '<div class="alert error">Render error: ' + esc(error && error.message ? error.message : String(error)) + '</div>';
+  }
+
+  view.innerHTML = html;
+  view.setAttribute('data-view', ui.view);
+
+  /* messages are shown once, then cleared */
+  ui.error = null;
+  ui.notice = null;
+}
+
+function rerender() { render(); }
+
+/* =====================================================================
+   FORM HELPERS
+   ===================================================================== */
+
+function formData(form) {
+  var out = {};
+  var data = new FormData(form);
+  data.forEach(function (value, key) { out[key] = value; });
+  return out;
+}
+
+function parseTransforms(data) {
+  var out = {};
+  if (data.systemPrefix && String(data.systemPrefix).trim()) out.systemPrefix = String(data.systemPrefix).trim();
+  if (data.temperature !== undefined && String(data.temperature).trim() !== '' && isFinite(Number(data.temperature))) {
+    out.temperature = Math.min(2, Math.max(0, Number(data.temperature)));
+  }
+  if (data.maxTokensCap !== undefined && String(data.maxTokensCap).trim() !== '' && isFinite(Number(data.maxTokensCap))) {
+    out.maxTokensCap = Math.max(16, Math.round(Number(data.maxTokensCap)));
+  }
+  var params = String(data.stripParams || '').split(',').map(function (item) { return item.trim(); }).filter(Boolean);
+  if (params.length > 0) out.stripParams = params;
+  return out;
+}
+
+function fail(message) {
+  ui.error = message;
+  ui.notice = null;
+  render();
+}
+
+function ok(message) {
+  ui.notice = message;
+  ui.error = null;
+  render();
+}
+
+/* =====================================================================
+   ACTIONS
+   ===================================================================== */
+
+function handleAction(action, el) {
+  var id = el.getAttribute('data-id');
+
+  if (action === 'toggle-create-proxy') { ui.showCreateProxy = !ui.showCreateProxy; ui.error = null; render(); return; }
+
+  if (action === 'open-proxy') {
+    ui.openProxyId = ui.openProxyId === id ? null : id;
+    ui.editProxyId = ui.openProxyId === id ? id : null;
+    ui.error = null;
+    render();
+    return;
+  }
+
+  if (action === 'cancel-edit') { ui.editProxyId = null; render(); return; }
+
+  if (action === 'try-model') { ui.playwrightModel = el.getAttribute('data-slug'); return; }
+
+  if (action === 'toggle-proxy') {
+    var model = byId(state.proxies, id);
+    if (!model) return;
+    model.enabled = !model.enabled;
+    model.updatedAt = nowIso();
+    saveState();
+    ok(model.slug + (model.enabled ? ' enabled.' : ' disabled.'));
+    return;
+  }
+
+  if (action === 'delete-proxy') {
+    var target = byId(state.proxies, id);
+    if (!target) return;
+    if (typeof confirm === 'function' && !confirm('Delete proxy model `' + target.slug + '` and its chain?')) return;
+    state.proxies = state.proxies.filter(function (entry) { return entry.id !== id; });
+    state.targets = state.targets.filter(function (entry) { return entry.proxyModelId !== id; });
+    if (ui.openProxyId === id) ui.openProxyId = null;
+    saveState();
+    ok('`' + target.slug + '` deleted.');
+    return;
+  }
+
+  if (action === 'toggle-target') {
+    var link = byId(state.targets, id);
+    if (!link) return;
+    link.enabled = !link.enabled;
+    saveState();
+    ok('Target updated.');
+    return;
+  }
+
+  if (action === 'delete-target') {
+    var removed = byId(state.targets, id);
+    if (!removed) return;
+    state.targets = state.targets.filter(function (entry) { return entry.id !== id; });
+    saveState();
+    ok('Target removed.');
+    return;
+  }
+
+  if (action === 'toggle-provider-form') { ui.showProviderForm = !ui.showProviderForm; render(); return; }
+
+  if (action === 'toggle-provider') {
+    var provider = byId(state.providers, id);
+    if (!provider) return;
+    provider.enabled = !provider.enabled;
+    saveState();
+    ok(provider.slug + (provider.enabled ? ' enabled.' : ' disabled.'));
+    return;
+  }
+
+  if (action === 'delete-provider') {
+    var victim = byId(state.providers, id);
+    if (!victim) return;
+    if (typeof confirm === 'function' && !confirm('Delete provider `' + victim.slug + '` and its models?')) return;
+    var upstreamIds = state.upstreams.filter(function (u) { return u.providerId === id; }).map(function (u) { return u.id; });
+    state.providers = state.providers.filter(function (entry) { return entry.id !== id; });
+    state.upstreams = state.upstreams.filter(function (entry) { return entry.providerId !== id; });
+    state.targets = state.targets.filter(function (entry) { return upstreamIds.indexOf(entry.upstreamModelId) === -1; });
+    saveState();
+    ok('Provider deleted.');
+    return;
+  }
+
+  if (action === 'toggle-upstream') {
+    var upstream = byId(state.upstreams, id);
+    if (!upstream) return;
+    upstream.enabled = !upstream.enabled;
+    saveState();
+    ok(upstream.upstreamId + (upstream.enabled ? ' enabled.' : ' disabled.'));
+    return;
+  }
+
+  if (action === 'delete-upstream') {
+    var gone = byId(state.upstreams, id);
+    if (!gone) return;
+    state.upstreams = state.upstreams.filter(function (entry) { return entry.id !== id; });
+    state.targets = state.targets.filter(function (entry) { return entry.upstreamModelId !== id; });
+    saveState();
+    ok('Model removed.');
+    return;
+  }
+
+  if (action === 'clear-credential') {
+    var owner = byId(state.providers, id);
+    if (!owner) return;
+    delete creds[owner.apiKeyEnv];
+    saveCreds();
+    ok('$' + owner.apiKeyEnv + ' forgotten.');
+    return;
+  }
+
+  if (action === 'select-log') { ui.selectedLogId = id; render(); return; }
+
+  if (action === 'refresh') { render(); return; }
+
+  if (action === 'clear-logs') {
+    if (typeof confirm === 'function' && !confirm('Delete every captured exchange?')) return;
+    state.logs = [];
+    ui.selectedLogId = null;
+    saveState();
+    ok('Traffic log cleared.');
+    return;
+  }
+
+  if (action === 'fill-prompt') {
+    ui.playwrightPrompt = el.getAttribute('data-prompt') || '';
+    render();
+    return;
+  }
+
+  if (action === 'toggle-key') {
+    var key = byId(state.keys, id);
+    if (!key) return;
+    key.enabled = !key.enabled;
+    saveState();
+    ok('Key “' + key.name + '” ' + (key.enabled ? 'restored.' : 'revoked.'));
+    return;
+  }
+
+  if (action === 'copy-key') {
+    var copyTarget = byId(state.keys, id);
+    if (!copyTarget) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(copyTarget.token).then(function () { ok('Key copied to clipboard.'); }, function () { fail('Clipboard blocked by the browser — copy it manually.'); });
+    } else {
+      fail('Clipboard is unavailable in this context.');
+    }
+    return;
+  }
+
+  if (action === 'reset-state') {
+    if (typeof confirm === 'function' && !confirm('Reset every proxy model, key and captured exchange back to the seeded demo data?')) return;
+    state = seedState();
+    saveState();
+    ui.openProxyId = null;
+    ui.editProxyId = null;
+    ui.selectedLogId = null;
+    ui.playwrightResult = null;
+    ok('Demo data restored.');
+    return;
+  }
+}
+
+/* =====================================================================
+   SUBMIT HANDLERS
+   ===================================================================== */
+
+function handleSubmit(form) {
+  var kind = form.getAttribute('data-form');
+  var id = form.getAttribute('data-id');
+  var data = formData(form);
+
+  if (kind === 'create-proxy') {
+    var slug = String(data.slug || '').trim().toLowerCase();
+    var displayName = String(data.displayName || '').trim();
+    if (!SLUG_RE.test(slug)) return fail('`slug` must be 2-49 chars of lowercase letters, digits, dot, dash or underscore.');
+    if (!displayName) return fail('`displayName` is required.');
+    if (state.proxies.some(function (model) { return model.slug === slug; })) return fail('A proxy model with slug `' + slug + '` already exists.');
+    state.proxies.push({
+      id: uid(), slug: slug, displayName: displayName,
+      description: String(data.description || '').trim(),
+      strategy: ROUTING_STRATEGIES.indexOf(data.strategy) >= 0 ? data.strategy : 'priority',
+      transforms: parseTransforms(data),
+      captureRequests: true, captureResponses: true,
+      rateLimitPerMinute: 120, enabled: true,
+      createdAt: nowIso(), updatedAt: nowIso()
+    });
+    ui.showCreateProxy = false;
+    saveState();
+    return ok('Proxy model `' + slug + '` created.');
+  }
+
+  if (kind === 'edit-proxy') {
+    var edit = byId(state.proxies, id);
+    if (!edit) return fail('Proxy model not found.');
+    edit.displayName = String(data.displayName || edit.displayName).trim();
+    edit.description = String(data.description || '').trim();
+    edit.strategy = ROUTING_STRATEGIES.indexOf(data.strategy) >= 0 ? data.strategy : edit.strategy;
+    var rate = Number(data.rateLimitPerMinute);
+    if (isFinite(rate) && rate > 0) edit.rateLimitPerMinute = Math.round(rate);
+    edit.captureRequests = data.captureRequests !== undefined;
+    edit.captureResponses = data.captureResponses !== undefined;
+    edit.transforms = parseTransforms(data);
+    edit.updatedAt = nowIso();
+    ui.editProxyId = null;
+    saveState();
+    return ok('Proxy model updated.');
+  }
+
+  if (kind === 'add-target') {
+    var proxy = byId(state.proxies, id);
+    if (!proxy) return fail('Proxy model not found.');
+    var upstreamModelId = data.upstreamModelId;
+    if (!upstreamModelId) return fail('Select an upstream model first.');
+    if (state.targets.some(function (entry) { return entry.proxyModelId === id && entry.upstreamModelId === upstreamModelId; })) {
+      return fail('That upstream model is already a target of this proxy model.');
+    }
+    var priority = Number(data.priority);
+    state.targets.push({
+      id: uid(), proxyModelId: id, upstreamModelId: upstreamModelId,
+      priority: isFinite(priority) && priority > 0 ? Math.round(priority) : 1,
+      weight: 100, enabled: true, createdAt: nowIso()
+    });
+    saveState();
+    return ok('Target added to the chain.');
+  }
+
+  if (kind === 'create-provider') {
+    var provSlug = String(data.slug || '').trim().toLowerCase();
+    if (!SLUG_RE.test(provSlug)) return fail('`slug` must be lowercase letters, digits, dot, dash or underscore.');
+    if (!String(data.name || '').trim()) return fail('`name` is required.');
+    if (!/^https?:\/\//i.test(String(data.baseUrl || '').trim())) return fail('`baseUrl` must start with http:// or https://.');
+    if (state.providers.some(function (entry) { return entry.slug === provSlug; })) return fail('A provider with slug `' + provSlug + '` already exists.');
+    var providerKind = PROVIDER_KINDS.indexOf(data.kind) >= 0 ? data.kind : 'openai';
+    state.providers.push({
+      id: uid(), slug: provSlug, name: String(data.name).trim(), kind: providerKind,
+      baseUrl: String(data.baseUrl).trim(),
+      apiKeyEnv: String(data.apiKeyEnv || '').trim() || (providerKind === 'mock' ? 'MOCK_API_KEY' : 'PROVIDER_API_KEY'),
+      enabled: true, createdAt: nowIso()
+    });
+    ui.showProviderForm = false;
+    saveState();
+    return ok('Provider registered.');
+  }
+
+  if (kind === 'add-upstream') {
+    var provider = byId(state.providers, id);
+    if (!provider) return fail('Provider not found.');
+    var upstreamId = String(data.upstreamId || '').trim();
+    if (!upstreamId) return fail('`upstreamId` is required (the model name the provider expects).');
+    if (state.upstreams.some(function (entry) { return entry.providerId === id && entry.upstreamId === upstreamId; })) {
+      return fail('That provider already has this upstream model.');
+    }
+    var ctx = Number(data.contextWindow);
+    state.upstreams.push({
+      id: uid(), providerId: id, upstreamId: upstreamId,
+      label: String(data.label || '').trim() || upstreamId,
+      contextWindow: isFinite(ctx) && ctx >= 1024 ? Math.round(ctx) : 128000,
+      inputUsdPer1m: Math.max(0, Number(data.inputUsdPer1m) || 0),
+      outputUsdPer1m: Math.max(0, Number(data.outputUsdPer1m) || 0),
+      enabled: true, createdAt: nowIso()
+    });
+    saveState();
+    return ok('Upstream model added.');
+  }
+
+  if (kind === 'set-credential') {
+    var holder = byId(state.providers, id);
+    if (!holder) return fail('Provider not found.');
+    var value = String(data.credential || '').trim();
+    if (!value) return fail('Paste a key first.');
+    creds[holder.apiKeyEnv] = value;
+    saveCreds();
+    return ok('$' + holder.apiKeyEnv + ' stored in this browser. Live calls to ' + holder.slug + ' are enabled.');
+  }
+
+  if (kind === 'create-key') {
+    var name = String(data.name || '').trim();
+    if (!name) return fail('`name` is required.');
+    var token = mixToken('live');
+    state.keys.push({ id: uid(), name: name, token: token, enabled: true, note: '', lastUsedAt: null, createdAt: nowIso() });
+    ui.playwrightKey = token;
+    saveState();
+    return ok('Key minted: ' + token);
+  }
+
+  if (kind === 'playground-send') {
+    return sendPlayground(data);
+  }
+
+  return null;
+}
+
+/* =====================================================================
+   PLAYGROUND REQUEST
+   ===================================================================== */
+
+function sendPlayground(data) {
+  var model = String(data.model || '').trim();
+  var prompt = String(data.prompt || '');
+  if (!model) return fail('Choose a proxy model.');
+  if (!prompt.trim()) return fail('Write a user message first.');
+
+  var extra = {};
+  var rawExtra = String(data.extra || '').trim();
+  if (rawExtra) {
+    try {
+      var parsedExtra = JSON.parse(rawExtra);
+      if (parsedExtra && typeof parsedExtra === 'object' && !Array.isArray(parsedExtra)) extra = parsedExtra;
+      else return fail('Extra params must be a JSON object.');
+    } catch (error) {
+      return fail('Extra params must be valid JSON.');
+    }
+  }
+
+  var payload = { model: model, messages: [{ role: 'user', content: prompt }] };
+  if (String(data.temperature || '').trim() !== '' && isFinite(Number(data.temperature))) payload.temperature = Number(data.temperature);
+  if (String(data.max_tokens || '').trim() !== '' && isFinite(Number(data.max_tokens))) payload.max_tokens = Math.round(Number(data.max_tokens));
+  Object.keys(extra).forEach(function (key) {
+    if (key === 'model' || key === 'messages') return;
+    payload[key] = extra[key];
+  });
+
+  var token = String(data.keyToken || '');
+  ui.busy = 'send';
+  ui.error = null;
+  ui.notice = null;
+  render();
+
+  var auth = authenticate(token);
+  var startedAt = Date.now();
+
+  var run;
+  if (!auth.ok) {
+    run = Promise.resolve({ status: auth.status, body: auth.body });
+  } else {
+    run = runProxyPipeline({
+      rawBody: payload,
+      clientKey: auth.key,
+      requestHeaders: {
+        authorization: 'Bearer ' + auth.key.token,
+        'content-type': 'application/json',
+        'user-agent': 'mitm-proxy-console/1.0'
+      },
+      method: 'POST',
+      path: '/v1/chat/completions'
+    });
+  }
+
+  return run.then(function (result) {
+    var logId = result.body && result.body.proxy ? result.body.proxy.log_id : null;
+    ui.playwrightResult = {
+      status: result.status,
+      request: payload,
+      response: result.body,
+      logId: logId || null,
+      keyName: auth.ok ? auth.key.name : null,
+      durationMs: Date.now() - startedAt
+    };
+    ui.selectedLogId = logId || ui.selectedLogId;
+    ui.busy = null;
+    saveState();
+    render();
+  }, function (error) {
+    ui.busy = null;
+    fail('Pipeline error: ' + (error && error.message ? error.message : String(error)));
+  });
+}
+
+/* =====================================================================
+   EVENT WIRING
+   ===================================================================== */
+
+document.addEventListener('click', function (event) {
+  var node = event.target;
+  while (node && node !== document && !(node.getAttribute && node.getAttribute('data-action'))) {
+    node = node.parentNode;
+  }
+  if (!node || node === document || !node.getAttribute) return;
+  var action = node.getAttribute('data-action');
+  if (!action) return;
+  var isAnchor = node.tagName === 'A' && node.getAttribute('href');
+  if (!isAnchor) event.preventDefault();
+  handleAction(action, node);
+});
+
+document.addEventListener('submit', function (event) {
+  var form = event.target;
+  if (!form || !form.getAttribute || !form.getAttribute('data-form')) return;
+  event.preventDefault();
+  handleSubmit(form);
+});
+
+function readInput(el) {
+  var field = el.getAttribute && el.getAttribute('data-input');
+  if (!field) return;
+  ui[field] = el.value;
+}
+
+document.addEventListener('input', function (event) {
+  if (event.target && event.target.getAttribute) readInput(event.target);
+});
+
+document.addEventListener('change', function (event) {
+  var el = event.target;
+  if (!el || !el.getAttribute) return;
+  readInput(el);
+
+  var kind = el.getAttribute('data-change');
+  if (!kind) return;
+  var id = el.getAttribute('data-id');
+
+  if (kind === 'priority') {
+    var link = byId(state.targets, id);
+    if (!link) return;
+    var next = Math.round(Number(el.value));
+    if (!isFinite(next) || next < 1) { el.value = link.priority; return; }
+    if (next === link.priority) return;
+    link.priority = next;
+    saveState();
+    ok('Priority updated.');
+    return;
+  }
+
+  if (kind === 'filter-status') {
+    ui.filterStatus = el.value;
+    ui.selectedLogId = null;
+    render();
+    return;
+  }
+
+  if (kind === 'filter-model') {
+    ui.filterModel = el.value;
+    ui.selectedLogId = null;
+    render();
+    return;
+  }
+});
+
+window.addEventListener('hashchange', function () {
+  applyHash();
+  ui.openProxyId = null;
+  ui.editProxyId = null;
+  render();
+});
+
+/* =====================================================================
+   BOOT
+   ===================================================================== */
+
+(function boot() {
+  var stored = null;
+  try { stored = localStorage.getItem(STORE_KEY); } catch (error) { stored = null; }
+  if (!stored) saveState();
+  applyHash();
+  render();
+})();
+</script>
+</body>
+</html>
