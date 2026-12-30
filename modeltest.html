@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Model Bench · AI API Tester</title>
+<style>
+  :root{
+    --bg:#eef0ea; --panel:#fbfcf8; --ink:#171a16; --muted:#667063; --line:#d5d9ce;
+    --field:#fff; --accent:#2f5bff; --accent-ink:#fff; --ok:#12805c; --bad:#c2362b; --warn:#a66a00;
+    --mono:ui-monospace,"SF Mono","Cascadia Code",Menlo,Consolas,monospace;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{--bg:#10120f;--panel:#181b17;--ink:#e8ebe3;--muted:#949d8f;--line:#2d322a;--field:#11130f;--accent:#6d8cff;--accent-ink:#0b0d12;--ok:#4cc99a;--bad:#ff7b6e;--warn:#e5ac4a}
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:24px}
+  .wrap{max-width:1180px;margin:0 auto}
+  header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+  h1{font-size:22px;letter-spacing:-.02em}
+  header p{color:var(--muted)}
+  main{display:grid;grid-template-columns:400px minmax(0,1fr);gap:16px;align-items:start}
+  @media (max-width:860px){body{padding:14px}main{grid-template-columns:minmax(0,1fr)}}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px}
+  form{padding:18px;display:flex;flex-direction:column;gap:14px}
+  label.f{display:block;font-weight:600;font-size:12px;margin-bottom:5px}
+  input[type=text],input[type=url],input[type=password],input[type=number],textarea,select{
+    width:100%;background:var(--field);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:9px 11px;font:13px var(--mono)}
+  textarea{resize:vertical;font-family:inherit;font-size:14px}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+  .row{display:flex;gap:8px}.row>input{min-width:0}
+  button{font:600 13px system-ui,sans-serif;border:1px solid var(--line);background:var(--field);color:var(--ink);border-radius:8px;padding:8px 12px;cursor:pointer;white-space:nowrap}
+  button:hover:not(:disabled){border-color:var(--accent)}
+  button:disabled{opacity:.5;cursor:default}
+  .primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);padding:11px;font-size:14px;flex:1}
+  .hint{font-size:12px;color:var(--muted);margin-top:4px;overflow-wrap:anywhere}
+  .check{display:flex;align-items:center;gap:7px;font-size:13px}
+  summary{cursor:pointer;font-weight:600;font-size:13px}
+  details>div{display:flex;flex-direction:column;gap:12px;margin-top:12px}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+  .out{display:flex;flex-direction:column;min-height:620px;overflow:hidden}
+  .stats{display:grid;grid-template-columns:repeat(5,1fr);border-bottom:1px solid var(--line)}
+  .stat{padding:12px 14px;border-right:1px solid var(--line)}
+  .stat:last-child{border:0}
+  .stat span{display:block;font-size:11px;color:var(--muted)}
+  .stat b{font:600 16px var(--mono);overflow-wrap:anywhere}
+  @media (max-width:560px){.stats{grid-template-columns:1fr 1fr}.stat{border-bottom:1px solid var(--line)}}
+  .bar{display:flex;gap:6px;padding:10px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .bar .sp{flex:1}
+  .tab[aria-selected=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+  .view{flex:1;padding:18px;overflow:auto;max-height:70vh;white-space:pre-wrap;overflow-wrap:anywhere}
+  .view.code{font:12.5px/1.6 var(--mono)}
+  .empty{color:var(--muted)}
+  .error{color:var(--bad);font:13px/1.6 var(--mono);margin-bottom:12px}
+  .tip{color:var(--warn);margin-bottom:12px}
+  .think{color:var(--muted);border-left:3px solid var(--line);padding-left:12px;margin-bottom:14px}
+  .cursor::after{content:"▍";color:var(--accent);animation:blink 1s steps(2) infinite}
+  @keyframes blink{50%{opacity:0}}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Model Bench</h1>
+    <p>Test any AI API: enter the endpoint, key and model, then submit.</p>
+  </header>
+
+  <main>
+    <form id="form" class="panel" autocomplete="off">
+      <div>
+        <label class="f" for="provider">API format</label>
+        <select id="provider">
+          <option value="openai">OpenAI-compatible (OpenAI, OpenRouter, Groq, Ollama…)</option>
+          <option value="anthropic">Anthropic Messages</option>
+        </select>
+      </div>
+      <div>
+        <label class="f" for="baseUrl">Base URL</label>
+        <input id="baseUrl" type="url" required placeholder="https://api.openai.com/v1" value="https://api.openai.com/v1">
+        <div class="hint" id="resolved"></div>
+      </div>
+      <div>
+        <label class="f" for="apiKey">API key</label>
+        <div class="row">
+          <input id="apiKey" type="password" placeholder="sk-… (leave empty for local servers)" spellcheck="false">
+          <button type="button" id="toggleKey">Show</button>
+        </div>
+      </div>
+      <div>
+        <label class="f" for="model">Model</label>
+        <div class="row">
+          <input id="model" type="text" required list="models" placeholder="Model ID" spellcheck="false">
+          <button type="button" id="loadModels">Load list</button>
+        </div>
+        <datalist id="models"></datalist>
+        <div class="hint" id="modelMsg"></div>
+      </div>
+      <div>
+        <label class="f" for="prompt">Prompt</label>
+        <textarea id="prompt" rows="4" required>Hello! Introduce yourself in two sentences.</textarea>
+        <div class="hint">Ctrl/⌘ + Enter to submit</div>
+      </div>
+
+      <details>
+        <summary>Advanced options</summary>
+        <div>
+          <div>
+            <label class="f" for="system">System prompt</label>
+            <textarea id="system" rows="2" placeholder="Optional"></textarea>
+          </div>
+          <div class="two">
+            <div><label class="f" for="temp">Temperature</label><input id="temp" type="number" min="0" max="2" step="0.1" placeholder="default"></div>
+            <div><label class="f" for="maxTokens">Max tokens</label><input id="maxTokens" type="number" min="1" step="1" placeholder="default"></div>
+          </div>
+          <label class="check"><input type="checkbox" id="stream" checked> Stream response</label>
+        </div>
+      </details>
+
+      <label class="check"><input type="checkbox" id="remember"> Remember API key in this browser</label>
+
+      <div class="row">
+        <button class="primary" id="submit" type="submit">Submit test</button>
+        <button type="button" id="stop" hidden>Stop</button>
+      </div>
+    </form>
+
+    <section class="panel out">
+      <div class="stats" aria-live="polite">
+        <div class="stat"><span>Status</span><b id="sStatus">Idle</b></div>
+        <div class="stat"><span>First token</span><b id="sFirst">–</b></div>
+        <div class="stat"><span>Total time</span><b id="sTotal">–</b></div>
+        <div class="stat"><span>Tokens in / out</span><b id="sTokens">–</b></div>
+        <div class="stat"><span>Output tok/s</span><b id="sSpeed">–</b></div>
+      </div>
+      <div class="bar">
+        <button class="tab" data-view="result" aria-selected="true">Result</button>
+        <button class="tab" data-view="raw" aria-selected="false">Raw response</button>
+        <button class="tab" data-view="curl" aria-selected="false">cURL</button>
+        <span class="sp"></span>
+        <button id="copy">Copy</button>
+        <button id="clear">Clear</button>
+      </div>
+      <div class="view" id="v-result">
+        <div id="errorBox" class="error" hidden></div>
+        <div id="tipBox" class="tip" hidden></div>
+        <div id="think" class="think" hidden></div>
+        <div id="answer" class="empty">The model's reply will appear here.</div>
+      </div>
+      <div class="view code" id="v-raw" hidden></div>
+      <div class="view code" id="v-curl" hidden></div>
+    </section>
+  </main>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const EMPTY = "The model's reply will appear here.";
+const DEFAULTS = { openai: 'https://api.openai.com/v1', anthropic: 'https://api.anthropic.com/v1' };
+const FIELDS = ['provider','baseUrl','model','prompt','system','temp','maxTokens'];
+const STORE = 'model-bench';
+let controller = null, view = 'result';
+
+/* ---------- settings ---------- */
+function save() {
+  const data = { stream: $('stream').checked, remember: $('remember').checked };
+  FIELDS.forEach(f => data[f] = $(f).value);
+  if (data.remember) data.apiKey = $('apiKey').value;
+  try { localStorage.setItem(STORE, JSON.stringify(data)); } catch {}
+}
+function restore() {
+  try {
+    const d = JSON.parse(localStorage.getItem(STORE) || 'null');
+    if (!d) return;
+    [...FIELDS, 'apiKey'].forEach(f => { if (d[f] !== undefined) $(f).value = d[f]; });
+    $('stream').checked = d.stream !== false;
+    $('remember').checked = !!d.remember;
+  } catch {}
+}
+
+/* ---------- request building ---------- */
+function apiRoot() {
+  let u = $('baseUrl').value.trim().replace(/\/+$/, '')
+    .replace(/\/(chat\/completions|messages|models)$/, '');
+  try { if (new URL(u).pathname === '/') u += '/v1'; } catch {}
+  return u;
+}
+const isAnthropic = () => $('provider').value === 'anthropic';
+const endpoint = () => apiRoot() + (isAnthropic() ? '/messages' : '/chat/completions');
+
+function headers() {
+  const key = $('apiKey').value.trim();
+  const h = { 'Content-Type': 'application/json' };
+  if (isAnthropic()) {
+    h['anthropic-version'] = '2023-06-01';
+    h['anthropic-dangerous-direct-browser-access'] = 'true';
+    if (key) h['x-api-key'] = key;
+  } else if (key) h.Authorization = 'Bearer ' + key;
+  return h;
+}
+function body() {
+  const stream = $('stream').checked;
+  const system = $('system').value.trim();
+  const messages = [{ role: 'user', content: $('prompt').value }];
+  const b = { model: $('model').value.trim(), messages, stream };
+  if ($('temp').value !== '') b.temperature = Number($('temp').value);
+  const max = Number($('maxTokens').value);
+  if (isAnthropic()) {
+    b.max_tokens = max || 1024;
+    if (system) b.system = system;
+  } else {
+    if (max) b.max_tokens = max;
+    if (system) messages.unshift({ role: 'system', content: system });
+    if (stream) b.stream_options = { include_usage: true };
+  }
+  return b;
+}
+const quote = s => "'" + s.replace(/'/g, "'\\''") + "'";
+function curl(b = body()) {
+  const lines = [`curl ${quote(endpoint())}`];
+  for (const [k, v] of Object.entries(headers())) {
+    if (k === 'Authorization') lines.push('-H "Authorization: Bearer $API_KEY"');
+    else if (k === 'x-api-key') lines.push('-H "x-api-key: $API_KEY"');
+    else if (k !== 'anthropic-dangerous-direct-browser-access') lines.push('-H ' + quote(`${k}: ${v}`));
+  }
+  lines.push('-d ' + quote(JSON.stringify(b, null, 2)));
+  return lines.join(' \\\n  ');
+}
+function refresh() {
+  $('resolved').textContent = $('baseUrl').value.trim() ? 'POST ' + endpoint() : '';
+  $('v-curl').textContent = curl();
+}
+
+/* ---------- output ---------- */
+function setStatus(text, color) {
+  $('sStatus').textContent = text;
+  $('sStatus').style.color = color ? `var(--${color})` : '';
+}
+function resetOutput() {
+  ['sFirst','sTotal','sTokens','sSpeed'].forEach(i => $(i).textContent = '–');
+  ['errorBox','tipBox','think'].forEach(i => { $(i).hidden = true; $(i).textContent = ''; });
+  $('answer').textContent = EMPTY;
+  $('answer').className = 'empty';
+  $('v-raw').textContent = '';
+  setStatus('Idle');
+}
+function append(id, text) {
+  if (!text) return;
+  const el = $(id);
+  if (el.classList.contains('empty')) { el.classList.remove('empty'); el.textContent = ''; }
+  el.hidden = false;
+  el.append(text);
+}
+function showError(message, tip) {
+  $('errorBox').textContent = message; $('errorBox').hidden = false;
+  if (tip) { $('tipBox').textContent = tip; $('tipBox').hidden = false; }
+}
+function tipFor(status, msg) {
+  if (/max_completion_tokens/.test(msg)) return 'This model does not accept max_tokens. Clear the Max tokens field.';
+  if (/temperature/.test(msg)) return 'This model may not accept a custom temperature. Clear that field.';
+  if (status === 401 || status === 403) return 'Check that the API key is correct and has access to this model.';
+  if (status === 404) return 'Check the base URL (often ends in /v1) and the model ID.';
+  if (status === 429) return 'Rate limit or quota reached. Check your plan and credits, or retry later.';
+  if (status >= 500) return 'The provider had a server error. Try again shortly.';
+  return '';
+}
+const NETWORK_TIP = 'The browser could not reach the server. Check the URL and your connection. The API may also block browser requests (CORS). For Ollama, set OLLAMA_ORIGINS="*". Otherwise, run the command in the cURL tab from a terminal.';
+const errText = j => {
+  const e = j?.error ?? j;
+  return typeof e === 'string' ? e : e?.message || JSON.stringify(e);
+};
+
+/* ---------- run test ---------- */
+async function run(e) {
+  e.preventDefault();
+  if (controller) return;
+  save(); resetOutput(); refresh(); selectTab('result');
+
+  const ctrl = controller = new AbortController();
+  const b = body(), start = performance.now();
+  const usage = {};
+  let first = null, got = false;
+  $('submit').disabled = true; $('submit').textContent = 'Testing…';
+  $('stop').hidden = false;
+  $('answer').textContent = ''; $('answer').className = 'cursor';
+  setStatus('Sending', 'warn');
+  const timer = setInterval(() => $('sTotal').textContent = secs(performance.now() - start), 100);
+
+  const emit = (text, thinking) => {
+    if (!text) return;
+    if (first === null && b.stream) { first = performance.now(); $('sFirst').textContent = secs(first - start); }
+    got = true;
+    append(thinking ? 'think' : 'answer', text);
+  };
+  const takeUsage = u => {
+    if (!u) return;
+    const i = u.prompt_tokens ?? u.input_tokens, o = u.completion_tokens ?? u.output_tokens;
+    if (i != null) usage.in = i;
+    if (o != null) usage.out = o;
+  };
+  const handleFull = j => {
+    if (j.error) throw new Error(errText(j));
+    takeUsage(j.usage);
+    if (Array.isArray(j.content)) {
+      j.content.forEach(c => emit(c.type === 'thinking' ? c.thinking : c.text, c.type === 'thinking'));
+    } else {
+      const m = j.choices?.[0]?.message;
+      if (!m) throw new Error('Unexpected response format. See the Raw response tab.');
+      emit(m.reasoning_content || m.reasoning, true);
+      emit(Array.isArray(m.content) ? m.content.map(c => c.text || '').join('') : m.content);
+      if (m.refusal) emit(m.refusal);
+    }
+  };
+  const handleLine = line => {
+    if (!line.startsWith('data:')) return;
+    const data = line.slice(5).trim();
+    if (!data || data === '[DONE]') return;
+    let j;
+    try { j = JSON.parse(data); } catch { return; }
+    if (j.error || j.type === 'error') throw new Error(errText(j));
+    takeUsage(j.usage || j.message?.usage);
+    if (j.type === 'content_block_delta') {
+      emit(j.delta.text);
+      emit(j.delta.thinking, true);
+    }
+    const d = j.choices?.[0]?.delta;
+    if (d) { emit(d.reasoning_content || d.reasoning, true); emit(d.content || d.refusal); }
+  };
+
+  try {
+    const send = () => fetch(endpoint(), { method: 'POST', headers: headers(), body: JSON.stringify(b), signal: ctrl.signal });
+    let res = await send();
+    // Some compatible servers reject stream_options: retry once without it.
+    if (res.status === 400 && b.stream_options && /stream_options/.test(await res.clone().text())) {
+      delete b.stream_options;
+      res = await send();
+    }
+    setStatus(String(res.status), res.ok ? 'ok' : 'bad');
+
+    if (!res.ok) {
+      const text = await res.text();
+      let msg = text;
+      try { const j = JSON.parse(text); msg = errText(j); $('v-raw').textContent = JSON.stringify(j, null, 2); }
+      catch { $('v-raw').textContent = text; }
+      showError(`HTTP ${res.status}: ${msg || res.statusText}`, tipFor(res.status, msg));
+    } else if (res.headers.get('content-type')?.includes('text/event-stream')) {
+      const reader = res.body.getReader(), decoder = new TextDecoder();
+      let buffer = '';
+      while (true) {
+        const { value, done } = await reader.read();
+        const chunk = done ? decoder.decode() + '\n' : decoder.decode(value, { stream: true });
+        $('v-raw').append(chunk);
+        buffer += chunk;
+        const lines = buffer.split(/\r?\n/);
+        buffer = lines.pop();
+        lines.forEach(handleLine);
+        if (done) break;
+      }
+    } else {
+      const text = await res.text();
+      $('v-raw').textContent = text;
+      let j;
+      try { j = JSON.parse(text); }
+      catch { throw new Error('The server did not return JSON. Check the base URL.'); }
+      $('v-raw').textContent = JSON.stringify(j, null, 2);
+      b.stream = false;
+      handleFull(j);
+    }
+    if (res.ok && !got) showError('The request succeeded but no text came back. See the Raw response tab.');
+  } catch (err) {
+    if (err.name === 'AbortError') setStatus('Stopped', 'warn');
+    else {
+      const network = err instanceof TypeError;
+      setStatus(network ? 'Network error' : 'Failed', 'bad');
+      showError(err.message, network ? NETWORK_TIP : '');
+    }
+  } finally {
+    clearInterval(timer);
+    const end = performance.now();
+    $('sTotal').textContent = secs(end - start);
+    if (usage.in != null || usage.out != null) $('sTokens').textContent = `${usage.in ?? '?'} / ${usage.out ?? '?'}`;
+    if (usage.out && got) $('sSpeed').textContent = (usage.out / ((end - start) / 1000)).toFixed(1);
+    $('answer').classList.remove('cursor');
+    if (!got) $('answer').textContent = '';
+    $('submit').disabled = false; $('submit').textContent = 'Submit test';
+    $('stop').hidden = true;
+    controller = null;
+  }
+}
+const secs = ms => (ms / 1000).toFixed(2) + 's';
+
+/* ---------- model list ---------- */
+async function loadModels() {
+  const btn = $('loadModels'), msg = $('modelMsg');
+  if (!$('baseUrl').reportValidity()) return;
+  btn.disabled = true; msg.textContent = 'Loading models…';
+  try {
+    const h = headers(); delete h['Content-Type'];
+    const res = await fetch(apiRoot() + '/models' + (isAnthropic() ? '?limit=1000' : ''), { headers: h, signal: AbortSignal.timeout?.(20000) });
+    if (!res.ok) throw new Error(`HTTP ${res.status}. ${tipFor(res.status, '')}`);
+    const j = await res.json();
+    const ids = (j.data || j.models || []).map(m => m.id || m.name).filter(Boolean).sort();
+    if (!ids.length) throw new Error('No models returned.');
+    $('models').replaceChildren(...ids.map(id => new Option(id, id)));
+    msg.textContent = `${ids.length} models loaded. Clear the Model field and click it to browse.`;
+  } catch (err) {
+    msg.textContent = `Could not load models: ${err.message} You can still type the model ID.`;
+  } finally { btn.disabled = false; }
+}
+
+/* ---------- UI events ---------- */
+function selectTab(name) {
+  view = name;
+  document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', t.dataset.view === name));
+  ['result','raw','curl'].forEach(v => $('v-' + v).hidden = v !== name);
+}
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => { refresh(); selectTab(t.dataset.view); });
+$('form').addEventListener('submit', run);
+$('form').addEventListener('input', () => { save(); refresh(); });
+$('form').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); $('form').requestSubmit(); }
+});
+$('provider').addEventListener('change', () => {
+  const current = $('baseUrl').value.trim();
+  if (!current || Object.values(DEFAULTS).includes(current)) $('baseUrl').value = DEFAULTS[$('provider').value];
+  $('models').replaceChildren(); $('modelMsg').textContent = '';
+  save(); refresh();
+});
+$('toggleKey').onclick = () => {
+  const hidden = $('apiKey').type === 'password';
+  $('apiKey').type = hidden ? 'text' : 'password';
+  $('toggleKey').textContent = hidden ? 'Hide' : 'Show';
+};
+$('loadModels').onclick = loadModels;
+$('stop').onclick = () => controller?.abort();
+$('clear').onclick = () => { if (!controller) { resetOutput(); selectTab('result'); } };
+$('copy').onclick = async () => {
+  let text = $('v-' + view).textContent;
+  if (view === 'result') text = $('answer').classList.contains('empty') ? '' : $('answer').textContent;
+  if (view === 'result' && !text) text = $('errorBox').textContent;
+  try { await navigator.clipboard.writeText(text); $('copy').textContent = 'Copied'; }
+  catch { $('copy').textContent = 'Copy failed'; }
+  setTimeout(() => $('copy').textContent = 'Copy', 1400);
+};
+
+restore();
+refresh();
+</script>
+</body>
+</html>
