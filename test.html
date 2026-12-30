@@ -8,63 +8,99 @@
   :root{
     --bg:#eef0ea; --panel:#fbfcf8; --ink:#171a16; --muted:#667063; --line:#d5d9ce;
     --field:#fff; --accent:#2f5bff; --accent-ink:#fff; --ok:#12805c; --bad:#c2362b; --warn:#a66a00;
-    --mono:ui-monospace,"SF Mono","Cascadia Code",Menlo,Consolas,monospace;
+    --soft:#f2f4ee; --mono:ui-monospace,"SF Mono","Cascadia Code",Menlo,Consolas,monospace;
   }
   @media (prefers-color-scheme:dark){
-    :root{--bg:#10120f;--panel:#181b17;--ink:#e8ebe3;--muted:#949d8f;--line:#2d322a;--field:#11130f;--accent:#6d8cff;--accent-ink:#0b0d12;--ok:#4cc99a;--bad:#ff7b6e;--warn:#e5ac4a}
+    :root{--bg:#10120f;--panel:#181b17;--ink:#e8ebe3;--muted:#949d8f;--line:#2d322a;--field:#11130f;--accent:#6d8cff;--accent-ink:#0b0d12;--ok:#4cc99a;--bad:#ff7b6e;--warn:#e5ac4a;--soft:#1f231d}
   }
   *{box-sizing:border-box;margin:0;padding:0}
-  body{background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:24px}
-  .wrap{max-width:1180px;margin:0 auto}
-  header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:18px}
-  h1{font-size:22px;letter-spacing:-.02em}
+  body{background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:22px}
+  .wrap{max-width:1240px;margin:0 auto}
+  header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
   header p{color:var(--muted)}
-  main{display:grid;grid-template-columns:400px minmax(0,1fr);gap:16px;align-items:start}
-  @media (max-width:860px){body{padding:14px}main{grid-template-columns:minmax(0,1fr)}}
+  .hdr-left{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+  .hdr-right{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .pill{font:600 11.5px var(--mono);padding:4px 9px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--muted)}
+  .pill.on{border-color:var(--ok);color:var(--ok)}
+  h1{font-size:22px;letter-spacing:-.02em}
+  main{display:grid;grid-template-columns:430px minmax(0,1fr);gap:16px;align-items:start}
+  @media (max-width:920px){body{padding:14px}main{grid-template-columns:minmax(0,1fr)}}
   .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px}
-  form{padding:18px;display:flex;flex-direction:column;gap:14px}
+  form{padding:18px;display:flex;flex-direction:column;gap:13px}
   label.f{display:block;font-weight:600;font-size:12px;margin-bottom:5px}
   input[type=text],input[type=url],input[type=password],input[type=number],textarea,select{
-    width:100%;background:var(--field);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:9px 11px;font:13px var(--mono)}
-  textarea{resize:vertical;font-family:inherit;font-size:14px}
+    width:100%;background:var(--field);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:13px var(--mono)}
+  textarea{resize:vertical;font-family:inherit;font-size:13.5px}
+  textarea.mono{font:12.5px/1.45 var(--mono)}
   :focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-  .row{display:flex;gap:8px}.row>input{min-width:0}
-  button{font:600 13px system-ui,sans-serif;border:1px solid var(--line);background:var(--field);color:var(--ink);border-radius:8px;padding:8px 12px;cursor:pointer;white-space:nowrap}
+  .row{display:flex;gap:8px;align-items:center}.row>input,.row>textarea{min-width:0;flex:1}
+  button{font:600 12.5px system-ui,sans-serif;border:1px solid var(--line);background:var(--field);color:var(--ink);border-radius:8px;padding:7px 11px;cursor:pointer;white-space:nowrap}
   button:hover:not(:disabled){border-color:var(--accent)}
   button:disabled{opacity:.5;cursor:default}
+  button.sm{padding:5px 9px;font-size:12px}
+  button.ghost{background:transparent}
   .primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);padding:11px;font-size:14px;flex:1}
   .hint{font-size:12px;color:var(--muted);margin-top:4px;overflow-wrap:anywhere}
-  .check{display:flex;align-items:center;gap:7px;font-size:13px}
-  summary{cursor:pointer;font-weight:600;font-size:13px}
-  details>div{display:flex;flex-direction:column;gap:12px;margin-top:12px}
+  .hint.warn{color:var(--warn)}
+  .check{display:flex;align-items:center;gap:7px;font-size:13px;cursor:pointer}
+  details{border:1px solid var(--line);border-radius:9px;padding:10px 12px;background:var(--soft)}
+  summary{cursor:pointer;font-weight:600;font-size:13px;display:flex;justify-content:space-between;align-items:center;list-style:none}
+  summary::-webkit-details-marker{display:none}
+  summary::after{content:"+";font:600 15px var(--mono);color:var(--muted)}
+  details[open]>summary::after{content:"−"}
+  details>div{display:flex;flex-direction:column;gap:11px;margin-top:11px}
   .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
 
-  .out{display:flex;flex-direction:column;min-height:620px;overflow:hidden}
+  .hlist{display:flex;flex-direction:column;gap:6px}
+  .hrow{display:grid;grid-template-columns:auto 1fr 1.2fr auto;gap:6px;align-items:center}
+  .hrow input[type=text]{padding:6px 8px;font-size:12px}
+  .hrow button{padding:5px 8px}
+
+  .out{display:flex;flex-direction:column;min-height:660px;overflow:hidden}
   .stats{display:grid;grid-template-columns:repeat(5,1fr);border-bottom:1px solid var(--line)}
   .stat{padding:12px 14px;border-right:1px solid var(--line)}
   .stat:last-child{border:0}
   .stat span{display:block;font-size:11px;color:var(--muted)}
-  .stat b{font:600 16px var(--mono);overflow-wrap:anywhere}
+  .stat b{font:600 15px var(--mono);overflow-wrap:anywhere}
   @media (max-width:560px){.stats{grid-template-columns:1fr 1fr}.stat{border-bottom:1px solid var(--line)}}
-  .bar{display:flex;gap:6px;padding:10px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .bar{display:flex;gap:6px;padding:10px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap;align-items:center}
   .bar .sp{flex:1}
   .tab[aria-selected=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
-  .view{flex:1;padding:18px;overflow:auto;max-height:70vh;white-space:pre-wrap;overflow-wrap:anywhere}
+  .view{flex:1;padding:18px;overflow:auto;max-height:74vh;white-space:pre-wrap;overflow-wrap:anywhere}
   .view.code{font:12.5px/1.6 var(--mono)}
   .empty{color:var(--muted)}
   .error{color:var(--bad);font:13px/1.6 var(--mono);margin-bottom:12px}
-  .tip{color:var(--warn);margin-bottom:12px}
+  .tip{color:var(--warn);margin-bottom:12px;font-size:13px}
   .think{color:var(--muted);border-left:3px solid var(--line);padding-left:12px;margin-bottom:14px}
   .cursor::after{content:"▍";color:var(--accent);animation:blink 1s steps(2) infinite}
   @keyframes blink{50%{opacity:0}}
+
+  .hdr-sec{margin-bottom:18px}
+  .hdr-sec h3{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-bottom:8px}
+  table.htbl{width:100%;border-collapse:collapse;font:12px/1.5 var(--mono)}
+  table.htbl td{padding:5px 8px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+  table.htbl td:first-child{width:34%;color:var(--muted);font-weight:600}
+
+  dialog{margin:auto;max-width:760px;width:calc(100% - 28px);background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:0;box-shadow:0 20px 50px rgba(0,0,0,.28)}
+  dialog::backdrop{background:rgba(0,0,0,.48)}
+  .dlg-h{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line)}
+  .dlg-b{padding:16px 18px;display:flex;flex-direction:column;gap:12px;max-height:78vh;overflow:auto}
+  pre.codebox{background:var(--field);border:1px solid var(--line);border-radius:8px;padding:12px;font:12px/1.5 var(--mono);overflow:auto;white-space:pre}
   [hidden]{display:none!important}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <h1>Model Bench</h1>
-    <p>Test any AI API: enter the endpoint, key and model, then submit.</p>
+    <div class="hdr-left">
+      <h1>Model Bench</h1>
+      <p>Test any AI API with custom headers, CORS relay &amp; rate-limit retry.</p>
+    </div>
+    <div class="hdr-right">
+      <span id="modePill" class="pill">Direct Mode</span>
+      <button type="button" id="openRelayModal">Local CORS Relay Script</button>
+    </div>
   </header>
 
   <main>
@@ -76,18 +112,28 @@
           <option value="anthropic">Anthropic Messages</option>
         </select>
       </div>
+
       <div>
         <label class="f" for="baseUrl">Base URL</label>
         <input id="baseUrl" type="url" required placeholder="https://api.openai.com/v1" value="https://api.openai.com/v1">
         <div class="hint" id="resolved"></div>
       </div>
+
       <div>
-        <label class="f" for="apiKey">API key</label>
-        <div class="row">
+        <div class="row" style="justify-content:space-between;margin-bottom:5px">
+          <label class="f" for="apiKey" style="margin:0">API key(s)</label>
+          <label class="check" style="font-size:12px"><input type="checkbox" id="multiKey"> Multi-key pool</label>
+        </div>
+        <div class="row" id="singleKeyRow">
           <input id="apiKey" type="password" placeholder="sk-… (leave empty for local servers)" spellcheck="false">
           <button type="button" id="toggleKey">Show</button>
         </div>
+        <div id="multiKeyWrap" hidden>
+          <textarea id="apiKeyPool" class="mono" rows="3" placeholder="One API key per line (rotates automatically on 429 or each request)" spellcheck="false"></textarea>
+          <div class="hint" id="poolCount"></div>
+        </div>
       </div>
+
       <div>
         <label class="f" for="model">Model</label>
         <div class="row">
@@ -97,14 +143,66 @@
         <datalist id="models"></datalist>
         <div class="hint" id="modelMsg"></div>
       </div>
+
       <div>
         <label class="f" for="prompt">Prompt</label>
-        <textarea id="prompt" rows="4" required>Hello! Introduce yourself in two sentences.</textarea>
+        <textarea id="prompt" rows="3" required>Hello! Introduce yourself in two sentences.</textarea>
         <div class="hint">Ctrl/⌘ + Enter to submit</div>
       </div>
 
+      <!-- Custom Headers -->
+      <details id="headersDetails">
+        <summary>Headers (all headers intact)</summary>
+        <div>
+          <label class="check"><input type="checkbox" id="autoAuth" checked> Auto-add provider auth &amp; version headers</label>
+          <div class="hlist" id="headerRows"></div>
+          <div class="row">
+            <button type="button" class="sm" id="addHeader">+ Add header</button>
+            <button type="button" class="sm" id="pasteHeaders">Paste raw / JSON</button>
+            <button type="button" class="sm ghost" id="clearHeaders">Clear custom</button>
+          </div>
+          <div id="rawHeaderBox" hidden>
+            <textarea id="rawHeaderInput" class="mono" rows="4" placeholder="HTTP-Referer: https://myapp.com&#10;X-Title: Model Bench&#10;User-Agent: CustomClient/1.0&#10;or JSON {&quot;X-Custom&quot;: &quot;value&quot;}"></textarea>
+            <div class="row" style="margin-top:6px">
+              <button type="button" class="sm" id="applyRawHeaders">Apply headers</button>
+              <button type="button" class="sm ghost" id="cancelRawHeaders">Cancel</button>
+            </div>
+          </div>
+          <div class="hint" id="headerHint">Custom headers override auto headers case-insensitively.</div>
+        </div>
+      </details>
+
+      <!-- CORS Relay & Rate-Limit Resilience -->
+      <details id="netDetails">
+        <summary>CORS Relay &amp; Rate-Limit Retry</summary>
+        <div>
+          <label class="check"><input type="checkbox" id="useRelay"> Route through CORS Relay Proxy</label>
+          <div id="relayConfig" hidden>
+            <label class="f" for="relayUrl">Relay URL (supports prefix or {url} template)</label>
+            <div class="row">
+              <input id="relayUrl" type="url" value="http://127.0.0.1:8787/?url=" placeholder="http://127.0.0.1:8787/?url=" spellcheck="false">
+              <button type="button" class="sm" id="testRelay">Ping</button>
+            </div>
+            <label class="check" style="margin-top:7px"><input type="checkbox" id="unwrapForbidden" checked> Tunnel browser-restricted headers via X-Relay-Headers</label>
+            <div class="hint" id="relayMsg">Run the Local CORS Relay script so browsers don't block CORS and all headers (including User-Agent, Cookie, Origin &amp; all response headers) pass intact.</div>
+          </div>
+
+          <hr style="border:0;border-top:1px solid var(--line)">
+
+          <label class="check"><input type="checkbox" id="autoRetry" checked> Auto-retry on 429 rate limits &amp; 502/503/504</label>
+          <div class="three">
+            <div><label class="f" for="maxRetries">Max retries</label><input id="maxRetries" type="number" min="0" max="10" value="3"></div>
+            <div><label class="f" for="baseDelay">Base delay (ms)</label><input id="baseDelay" type="number" min="200" step="100" value="1500"></div>
+            <div><label class="f" for="maxDelay">Max delay (ms)</label><input id="maxDelay" type="number" min="1000" step="500" value="30000"></div>
+          </div>
+          <label class="check"><input type="checkbox" id="rotateKeys" checked> Rotate multi-key pool on 429 / round-robin</label>
+          <div class="hint">Respects server <code>Retry-After</code> / <code>x-ratelimit-reset-*</code> headers with exponential backoff + jitter.</div>
+        </div>
+      </details>
+
+      <!-- Model Parameters -->
       <details>
-        <summary>Advanced options</summary>
+        <summary>Advanced model options</summary>
         <div>
           <div>
             <label class="f" for="system">System prompt</label>
@@ -118,7 +216,7 @@
         </div>
       </details>
 
-      <label class="check"><input type="checkbox" id="remember"> Remember API key in this browser</label>
+      <label class="check"><input type="checkbox" id="remember"> Remember API keys &amp; auth headers in browser</label>
 
       <div class="row">
         <button class="primary" id="submit" type="submit">Submit test</button>
@@ -136,6 +234,7 @@
       </div>
       <div class="bar">
         <button class="tab" data-view="result" aria-selected="true">Result</button>
+        <button class="tab" data-view="headers" aria-selected="false">Headers</button>
         <button class="tab" data-view="raw" aria-selected="false">Raw response</button>
         <button class="tab" data-view="curl" aria-selected="false">cURL</button>
         <span class="sp"></span>
@@ -148,38 +247,266 @@
         <div id="think" class="think" hidden></div>
         <div id="answer" class="empty">The model's reply will appear here.</div>
       </div>
+      <div class="view" id="v-headers" hidden>
+        <div class="empty">Run a request to inspect sent request headers and all received response headers.</div>
+      </div>
       <div class="view code" id="v-raw" hidden></div>
       <div class="view code" id="v-curl" hidden></div>
     </section>
   </main>
 </div>
 
+<dialog id="relayDialog">
+  <div class="dlg-h">
+    <strong>Local CORS Relay (Forwards All Headers Intact + Streams SSE)</strong>
+    <button type="button" id="closeRelayModal">Close</button>
+  </div>
+  <div class="dlg-b">
+    <p class="hint" style="margin:0;color:var(--ink)">
+      Browsers enforce CORS on direct <code>fetch()</code> calls and restrict headers like <code>User-Agent</code>, <code>Origin</code>, and <code>Cookie</code>.
+      Run this local relay on your machine (Node.js 18+) so requests stay 100% on your computer while bypassing browser CORS and forwarding every header intact.
+    </p>
+    <div class="row">
+      <button type="button" class="sm" id="copyNodeRelay">Copy Node.js relay (relay.mjs)</button>
+      <button type="button" class="sm" id="copyCfRelay">Copy Cloudflare Worker</button>
+      <button type="button" class="sm" id="enableLocalRelay">Enable in Form</button>
+    </div>
+    <div class="hint" style="margin:0">Run locally: <code>node relay.mjs</code> (listens on <code>http://127.0.0.1:8787/?url=</code>)</div>
+    <pre class="codebox" id="relayCodeBox"></pre>
+  </div>
+</dialog>
+
 <script>
 const $ = id => document.getElementById(id);
 const EMPTY = "The model's reply will appear here.";
 const DEFAULTS = { openai: 'https://api.openai.com/v1', anthropic: 'https://api.anthropic.com/v1' };
-const FIELDS = ['provider','baseUrl','model','prompt','system','temp','maxTokens'];
-const STORE = 'model-bench';
-let controller = null, view = 'result';
+const FIELDS = ['provider','baseUrl','model','prompt','system','temp','maxTokens','relayUrl','maxRetries','baseDelay','maxDelay'];
+const CHECKS = ['stream','remember','multiKey','autoAuth','useRelay','unwrapForbidden','autoRetry','rotateKeys'];
+const STORE = 'model-bench-v2';
+
+// Headers the Fetch spec forbids browser JS from setting directly on fetch()
+const FORBIDDEN_HEADERS = new Set([
+  'accept-charset','accept-encoding','access-control-request-headers','access-control-request-method',
+  'connection','content-length','cookie','cookie2','date','dnt','expect','host','keep-alive',
+  'origin','referer','te','trailer','transfer-encoding','upgrade','user-agent','via'
+]);
+const isForbiddenHeader = name => {
+  const l = name.toLowerCase();
+  return FORBIDDEN_HEADERS.has(l) || l.startsWith('proxy-') || l.startsWith('sec-');
+};
+const isSecretHeader = name => /auth|key|token|secret|cookie|pass/i.test(name);
+
+let controller = null, view = 'result', keyCursor = 0;
+let customHeaders = []; // [{ id, enabled, name, value }]
+
+const NODE_RELAY_SCRIPT = `// Save as relay.mjs and run: node relay.mjs
+import http from 'node:http';
+
+const PORT = 8787;
+const HOP_BY_HOP = new Set(['host','connection','content-length','transfer-encoding','keep-alive','upgrade','accept-encoding']);
+
+const cors = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS',
+  'Access-Control-Allow-Headers': '*',
+  'Access-Control-Expose-Headers': '*'
+};
+
+http.createServer(async (req, res) => {
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204, cors);
+    return res.end();
+  }
+  const u = new URL(req.url, 'http://127.0.0.1');
+  if (u.pathname === '/ping') {
+    res.writeHead(200, { ...cors, 'Content-Type': 'application/json' });
+    return res.end(JSON.stringify({ ok: true }));
+  }
+  const target = u.searchParams.get('url');
+  if (!target) {
+    res.writeHead(400, { ...cors, 'Content-Type': 'text/plain' });
+    return res.end('Missing ?url= parameter');
+  }
+
+  try {
+    const outHeaders = new Headers();
+    for (const [k, v] of Object.entries(req.headers)) {
+      const kl = k.toLowerCase();
+      if (HOP_BY_HOP.has(kl) || kl.startsWith('sec-fetch-') || kl.startsWith('sec-ch-ua')) continue;
+      if (kl === 'x-relay-headers') continue;
+      if (v !== undefined) outHeaders.set(k, Array.isArray(v) ? v.join(', ') : v);
+    }
+    // Unwrap browser-restricted headers (User-Agent, Origin, Cookie, etc.)
+    const tunneled = req.headers['x-relay-headers'];
+    if (tunneled) {
+      const parsed = JSON.parse(typeof tunneled === 'string' ? tunneled : tunneled[0]);
+      for (const [k, v] of Object.entries(parsed)) outHeaders.set(k, v);
+    }
+
+    const chunks = [];
+    for await (const c of req) chunks.push(c);
+    const body = chunks.length && !['GET','HEAD'].includes(req.method) ? Buffer.concat(chunks) : undefined;
+
+    const ac = new AbortController();
+    req.on('close', () => { if (!res.writableEnded) ac.abort(); });
+    const upstream = await fetch(target, { method: req.method, headers: outHeaders, body, signal: ac.signal });
+    const respHeaders = { ...cors };
+    upstream.headers.forEach((v, k) => {
+      const kl = k.toLowerCase();
+      if (!['content-encoding','transfer-encoding','content-length'].includes(kl) && !kl.startsWith('access-control-')) {
+        respHeaders[k] = v;
+      }
+    });
+    res.writeHead(upstream.status, respHeaders);
+    if (!upstream.body) return res.end();
+    for await (const chunk of upstream.body) res.write(chunk);
+    res.end();
+  } catch (err) {
+    res.writeHead(502, { ...cors, 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ error: { message: 'Relay error: ' + err.message } }));
+  }
+}).listen(PORT, '127.0.0.1', () => {
+  console.log('CORS Relay listening on http://127.0.0.1:' + PORT + '/?url=');
+});`;
+
+const CF_RELAY_SCRIPT = `// Cloudflare Worker CORS Relay (forwards all headers intact)
+export default {
+  async fetch(request) {
+    const cors = {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS',
+      'Access-Control-Allow-Headers': '*',
+      'Access-Control-Expose-Headers': '*'
+    };
+    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+    const u = new URL(request.url);
+    if (u.pathname === '/ping') return new Response('{"ok":true}', { headers: { ...cors, 'Content-Type': 'application/json' } });
+    const target = u.searchParams.get('url');
+    if (!target) return new Response('Missing ?url=', { status: 400, headers: cors });
+
+    const outHeaders = new Headers();
+    for (const [k, v] of request.headers.entries()) {
+      const kl = k.toLowerCase();
+      if (['host','cf-connecting-ip','cf-ray','cf-visitor','x-forwarded-proto','x-relay-headers'].includes(kl)) continue;
+      outHeaders.set(k, v);
+    }
+    const tunneled = request.headers.get('x-relay-headers');
+    if (tunneled) {
+      for (const [k, v] of Object.entries(JSON.parse(tunneled))) outHeaders.set(k, v);
+    }
+
+    const upstream = await fetch(target, {
+      method: request.method,
+      headers: outHeaders,
+      body: ['GET','HEAD'].includes(request.method) ? undefined : request.body
+    });
+    const respHeaders = new Headers(upstream.headers);
+    for (const [k, v] of Object.entries(cors)) respHeaders.set(k, v);
+    return new Response(upstream.body, { status: upstream.status, statusText: upstream.statusText, headers: respHeaders });
+  }
+};`;
 
 /* ---------- settings ---------- */
 function save() {
-  const data = { stream: $('stream').checked, remember: $('remember').checked };
+  const remember = $('remember').checked;
+  const data = {};
   FIELDS.forEach(f => data[f] = $(f).value);
-  if (data.remember) data.apiKey = $('apiKey').value;
+  CHECKS.forEach(c => data[c] = $(c).checked);
+  data.customHeaders = customHeaders.map(h => ({
+    enabled: h.enabled,
+    name: h.name,
+    value: remember || !isSecretHeader(h.name) ? h.value : ''
+  }));
+  if (remember) {
+    data.apiKey = $('apiKey').value;
+    data.apiKeyPool = $('apiKeyPool').value;
+  }
   try { localStorage.setItem(STORE, JSON.stringify(data)); } catch {}
 }
+
 function restore() {
   try {
     const d = JSON.parse(localStorage.getItem(STORE) || 'null');
     if (!d) return;
-    [...FIELDS, 'apiKey'].forEach(f => { if (d[f] !== undefined) $(f).value = d[f]; });
-    $('stream').checked = d.stream !== false;
-    $('remember').checked = !!d.remember;
+    [...FIELDS, 'apiKey', 'apiKeyPool'].forEach(f => { if (d[f] !== undefined) $(f).value = d[f]; });
+    CHECKS.forEach(c => { if (d[c] !== undefined) $(c).checked = !!d[c]; });
+    if (Array.isArray(d.customHeaders)) {
+      customHeaders = d.customHeaders.map(h => ({ id: crypto.randomUUID?.() || Math.random().toString(36), enabled: h.enabled !== false, name: h.name || '', value: h.value || '' }));
+    }
   } catch {}
 }
 
-/* ---------- request building ---------- */
+/* ---------- custom headers UI ---------- */
+function renderHeaders() {
+  const box = $('headerRows');
+  box.replaceChildren();
+  let hasForbidden = false;
+  customHeaders.forEach(h => {
+    if (h.enabled && h.name.trim() && isForbiddenHeader(h.name.trim())) hasForbidden = true;
+    const row = document.createElement('div');
+    row.className = 'hrow';
+
+    const chk = document.createElement('input');
+    chk.type = 'checkbox'; chk.checked = h.enabled; chk.title = 'Enable header';
+    chk.onchange = () => { h.enabled = chk.checked; save(); refresh(); };
+
+    const k = document.createElement('input');
+    k.type = 'text'; k.placeholder = 'Header-Name'; k.value = h.name; k.spellcheck = false;
+    k.oninput = () => { h.name = k.value; save(); refresh(); };
+
+    const v = document.createElement('input');
+    v.type = 'text'; v.placeholder = 'Value'; v.value = h.value; v.spellcheck = false;
+    v.oninput = () => { h.value = v.value; save(); refresh(); };
+
+    const del = document.createElement('button');
+    del.type = 'button'; del.textContent = '×'; del.title = 'Remove';
+    del.onclick = () => { customHeaders = customHeaders.filter(x => x.id !== h.id); renderHeaders(); save(); refresh(); };
+
+    row.append(chk, k, v, del);
+    box.append(row);
+  });
+
+  const hint = $('headerHint');
+  if (hasForbidden && !$('useRelay').checked) {
+    hint.textContent = 'Notice: headers like User-Agent, Cookie, Origin or Referer are blocked by browsers in Direct mode. Enable CORS Relay below to send them intact.';
+    hint.className = 'hint warn';
+  } else if (hasForbidden && $('useRelay').checked) {
+    hint.textContent = 'Browser-restricted headers will be tunneled via X-Relay-Headers so the relay sends them intact.';
+    hint.className = 'hint';
+  } else {
+    hint.textContent = 'Custom headers override auto headers case-insensitively.';
+    hint.className = 'hint';
+  }
+}
+
+function addHeaderRow(name = '', value = '') {
+  customHeaders.push({ id: crypto.randomUUID?.() || Math.random().toString(36), enabled: true, name, value });
+  renderHeaders(); save(); refresh();
+}
+
+function parseRawHeaders(raw) {
+  const text = raw.trim();
+  if (!text) return;
+  if (text.startsWith('{')) {
+    const obj = JSON.parse(text);
+    for (const [k, v] of Object.entries(obj)) addHeaderRow(k, String(v));
+    return;
+  }
+  for (const line of text.split(/\r?\n/)) {
+    const idx = line.indexOf(':');
+    if (idx > 0) addHeaderRow(line.slice(0, idx).trim(), line.slice(idx + 1).trim());
+  }
+}
+
+/* ---------- keys & URL ---------- */
+function getKeys() {
+  if ($('multiKey').checked) {
+    return $('apiKeyPool').value.split(/[\r\n,]+/).map(s => s.trim()).filter(Boolean);
+  }
+  const single = $('apiKey').value.trim();
+  return single ? [single] : [];
+}
+
 function apiRoot() {
   let u = $('baseUrl').value.trim().replace(/\/+$/, '')
     .replace(/\/(chat\/completions|messages|models)$/, '');
@@ -189,16 +516,55 @@ function apiRoot() {
 const isAnthropic = () => $('provider').value === 'anthropic';
 const endpoint = () => apiRoot() + (isAnthropic() ? '/messages' : '/chat/completions');
 
-function headers() {
-  const key = $('apiKey').value.trim();
-  const h = { 'Content-Type': 'application/json' };
-  if (isAnthropic()) {
-    h['anthropic-version'] = '2023-06-01';
-    h['anthropic-dangerous-direct-browser-access'] = 'true';
-    if (key) h['x-api-key'] = key;
-  } else if (key) h.Authorization = 'Bearer ' + key;
-  return h;
+function targetWithRelay(rawUrl) {
+  if (!$('useRelay').checked) return rawUrl;
+  const r = $('relayUrl').value.trim();
+  if (!r) return rawUrl;
+  if (r.includes('{url}')) return r.replaceAll('{url}', encodeURIComponent(rawUrl));
+  if (r.includes('?')) return r + encodeURIComponent(rawUrl);
+  return r.replace(/\/+$/, '') + '/' + rawUrl;
 }
+
+function buildHeaders(keyOverride, includeContentType = true) {
+  const key = keyOverride !== undefined ? keyOverride : (getKeys()[0] || '');
+  const map = new Map(); // lower -> { name, value }
+  const setH = (name, value) => { if (name) map.set(name.toLowerCase(), { name, value }); };
+
+  if (includeContentType) setH('Content-Type', 'application/json');
+  if ($('autoAuth').checked) {
+    if (isAnthropic()) {
+      setH('anthropic-version', '2023-06-01');
+      if (!$('useRelay').checked) setH('anthropic-dangerous-direct-browser-access', 'true');
+      if (key) setH('x-api-key', key);
+    } else if (key) {
+      setH('Authorization', key.startsWith('Bearer ') ? key : 'Bearer ' + key);
+    }
+  }
+  for (const h of customHeaders) {
+    if (h.enabled && h.name.trim()) setH(h.name.trim(), h.value);
+  }
+  return Array.from(map.values());
+}
+
+function prepareFetchHeaders(headerList) {
+  const direct = {};
+  const tunneled = {};
+  const skipped = [];
+  const relayActive = $('useRelay').checked;
+  const tunnel = relayActive && $('unwrapForbidden').checked;
+
+  for (const { name, value } of headerList) {
+    if (isForbiddenHeader(name)) {
+      if (tunnel) tunneled[name] = value;
+      else skipped.push(name);
+    } else {
+      direct[name] = value;
+    }
+  }
+  if (Object.keys(tunneled).length) direct['X-Relay-Headers'] = JSON.stringify(tunneled);
+  return { fetchHeaders: direct, tunneled, skipped };
+}
+
 function body() {
   const stream = $('stream').checked;
   const system = $('system').value.trim();
@@ -216,23 +582,58 @@ function body() {
   }
   return b;
 }
+
 const quote = s => "'" + s.replace(/'/g, "'\\''") + "'";
 function curl(b = body()) {
+  const list = buildHeaders(getKeys()[0] || '', true);
   const lines = [`curl ${quote(endpoint())}`];
-  for (const [k, v] of Object.entries(headers())) {
-    if (k === 'Authorization') lines.push('-H "Authorization: Bearer $API_KEY"');
-    else if (k === 'x-api-key') lines.push('-H "x-api-key: $API_KEY"');
-    else if (k !== 'anthropic-dangerous-direct-browser-access') lines.push('-H ' + quote(`${k}: ${v}`));
+  for (const { name, value } of list) {
+    const l = name.toLowerCase();
+    if (l === 'authorization' && $('autoAuth').checked && value.startsWith('Bearer ')) lines.push('-H "Authorization: Bearer $API_KEY"');
+    else if (l === 'x-api-key' && $('autoAuth').checked) lines.push('-H "x-api-key: $API_KEY"');
+    else if (l !== 'anthropic-dangerous-direct-browser-access') lines.push('-H ' + quote(`${name}: ${value}`));
   }
   lines.push('-d ' + quote(JSON.stringify(b, null, 2)));
   return lines.join(' \\\n  ');
 }
-function refresh() {
-  $('resolved').textContent = $('baseUrl').value.trim() ? 'POST ' + endpoint() : '';
-  $('v-curl').textContent = curl();
+
+function syncVisibility() {
+  const multi = $('multiKey').checked;
+  $('singleKeyRow').hidden = multi;
+  $('multiKeyWrap').hidden = !multi;
+  const keys = getKeys();
+  $('poolCount').textContent = multi ? `${keys.length} key(s) in pool` : '';
+
+  const relay = $('useRelay').checked;
+  $('relayConfig').hidden = !relay;
+  $('modePill').textContent = relay ? 'Relay Mode' : 'Direct Mode';
+  $('modePill').className = relay ? 'pill on' : 'pill';
 }
 
-/* ---------- output ---------- */
+function refresh() {
+  syncVisibility();
+  const ep = $('baseUrl').value.trim() ? endpoint() : '';
+  $('resolved').textContent = ep ? ('POST ' + ep + ($('useRelay').checked ? '  (via relay)' : '')) : '';
+  $('v-curl').textContent = curl();
+  renderHeadersHintOnly();
+}
+
+function renderHeadersHintOnly() {
+  let hasForbidden = customHeaders.some(h => h.enabled && h.name.trim() && isForbiddenHeader(h.name.trim()));
+  const hint = $('headerHint');
+  if (hasForbidden && !$('useRelay').checked) {
+    hint.textContent = 'Notice: headers like User-Agent, Cookie, Origin or Referer are blocked by browsers in Direct mode. Enable CORS Relay to send them intact.';
+    hint.className = 'hint warn';
+  } else if (hasForbidden && $('useRelay').checked) {
+    hint.textContent = 'Browser-restricted headers will be tunneled via X-Relay-Headers so the relay sends them intact.';
+    hint.className = 'hint';
+  } else {
+    hint.textContent = 'Custom headers override auto headers case-insensitively.';
+    hint.className = 'hint';
+  }
+}
+
+/* ---------- output & header inspector ---------- */
 function setStatus(text, color) {
   $('sStatus').textContent = text;
   $('sStatus').style.color = color ? `var(--${color})` : '';
@@ -243,6 +644,7 @@ function resetOutput() {
   $('answer').textContent = EMPTY;
   $('answer').className = 'empty';
   $('v-raw').textContent = '';
+  $('v-headers').innerHTML = '<div class="empty">Run a request to inspect sent request headers and all received response headers.</div>';
   setStatus('Idle');
 }
 function append(id, text) {
@@ -256,20 +658,112 @@ function showError(message, tip) {
   $('errorBox').textContent = message; $('errorBox').hidden = false;
   if (tip) { $('tipBox').textContent = tip; $('tipBox').hidden = false; }
 }
+function maskVal(name, val) {
+  if (!isSecretHeader(name) || val.length <= 12) return val;
+  return val.slice(0, 10) + '…' + val.slice(-4);
+}
+function renderHeadersTab(targetUrl, sentList, prep, res) {
+  const root = $('v-headers');
+  root.replaceChildren();
+
+  const makeSec = (title, rows) => {
+    const sec = document.createElement('div');
+    sec.className = 'hdr-sec';
+    const h = document.createElement('h3');
+    h.textContent = title;
+    sec.append(h);
+    if (!rows.length) {
+      const p = document.createElement('div');
+      p.className = 'empty';
+      p.textContent = 'None';
+      sec.append(p);
+      return sec;
+    }
+    const tbl = document.createElement('table');
+    tbl.className = 'htbl';
+    for (const [k, v] of rows) {
+      const tr = document.createElement('tr');
+      const td1 = document.createElement('td'); td1.textContent = k;
+      const td2 = document.createElement('td'); td2.textContent = v;
+      tr.append(td1, td2);
+      tbl.append(tr);
+    }
+    sec.append(tbl);
+    return sec;
+  };
+
+  const sentRows = [['Target URL', targetUrl]];
+  if ($('useRelay').checked) sentRows.push(['Relay URL', targetWithRelay(targetUrl)]);
+  for (const { name, value } of sentList) {
+    let tag = '';
+    if (prep.tunneled[name] !== undefined) tag = ' [tunneled via relay]';
+    else if (prep.skipped.includes(name)) tag = ' [BLOCKED by browser in Direct mode]';
+    sentRows.push([name, maskVal(name, value) + tag]);
+  }
+  root.append(makeSec('Request Headers', sentRows));
+
+  if (res) {
+    const respRows = [['HTTP Status', `${res.status} ${res.statusText || ''}`.trim()]];
+    res.headers.forEach((v, k) => respRows.push([k, v]));
+    root.append(makeSec('Response Headers (exposed to browser)', respRows));
+  }
+}
+
 function tipFor(status, msg) {
   if (/max_completion_tokens/.test(msg)) return 'This model does not accept max_tokens. Clear the Max tokens field.';
   if (/temperature/.test(msg)) return 'This model may not accept a custom temperature. Clear that field.';
   if (status === 401 || status === 403) return 'Check that the API key is correct and has access to this model.';
   if (status === 404) return 'Check the base URL (often ends in /v1) and the model ID.';
-  if (status === 429) return 'Rate limit or quota reached. Check your plan and credits, or retry later.';
+  if (status === 429) return 'Rate limit or quota reached. Enable Auto-retry or add multiple keys in Multi-key pool.';
   if (status >= 500) return 'The provider had a server error. Try again shortly.';
   return '';
 }
-const NETWORK_TIP = 'The browser could not reach the server. Check the URL and your connection. The API may also block browser requests (CORS). For Ollama, set OLLAMA_ORIGINS="*". Otherwise, run the command in the cURL tab from a terminal.';
+const NETWORK_TIP = 'Browser could not reach the server (likely CORS or invalid URL). Enable "Route through CORS Relay Proxy" and run the Local CORS Relay script, or run the cURL command in a terminal.';
 const errText = j => {
   const e = j?.error ?? j;
   return typeof e === 'string' ? e : e?.message || JSON.stringify(e);
 };
+
+/* ---------- rate-limit retry helpers ---------- */
+function parseDurationMs(val) {
+  if (!val) return null;
+  if (/^\d+(\.\d+)?$/.test(val.trim())) return Math.round(Number(val.trim()) * 1000);
+  let total = 0, matched = false;
+  for (const m of val.matchAll(/(\d+(?:\.\d+)?)(ms|s|m|h)/gi)) {
+    matched = true;
+    const n = Number(m[1]), u = m[2].toLowerCase();
+    total += u === 'ms' ? n : u === 's' ? n * 1000 : u === 'm' ? n * 60000 : n * 3600000;
+  }
+  if (matched) return Math.round(total);
+  const dt = Date.parse(val);
+  return Number.isNaN(dt) ? null : Math.max(0, dt - Date.now());
+}
+
+function retryWaitMs(res, attempt) {
+  const ra = res.headers.get('retry-after');
+  const raMs = parseDurationMs(ra);
+  const rlReset = parseDurationMs(
+    res.headers.get('x-ratelimit-reset-requests') ||
+    res.headers.get('x-ratelimit-reset-tokens') ||
+    res.headers.get('anthropic-ratelimit-requests-reset')
+  );
+  const base = Math.max(200, Number($('baseDelay').value) || 1500);
+  const maxD = Math.max(base, Number($('maxDelay').value) || 30000);
+  const exp = Math.min(maxD, base * Math.pow(2, attempt) + Math.random() * 400);
+  return Math.min(maxD, Math.max(250, raMs ?? rlReset ?? exp));
+}
+
+function sleepAbortable(ms, signal, onTick) {
+  return new Promise((resolve, reject) => {
+    if (signal.aborted) return reject(new DOMException('Aborted', 'AbortError'));
+    const end = performance.now() + ms;
+    const iv = setInterval(() => onTick(Math.max(0, end - performance.now())), 100);
+    const to = setTimeout(() => { clearInterval(iv); signal.removeEventListener('abort', onAbort); resolve(); }, ms);
+    const onAbort = () => { clearInterval(iv); clearTimeout(to); reject(new DOMException('Aborted', 'AbortError')); };
+    signal.addEventListener('abort', onAbort, { once: true });
+    onTick(ms);
+  });
+}
 
 /* ---------- run test ---------- */
 async function run(e) {
@@ -329,14 +823,52 @@ async function run(e) {
   };
 
   try {
-    const send = () => fetch(endpoint(), { method: 'POST', headers: headers(), body: JSON.stringify(b), signal: ctrl.signal });
-    let res = await send();
-    // Some compatible servers reject stream_options: retry once without it.
-    if (res.status === 400 && b.stream_options && /stream_options/.test(await res.clone().text())) {
-      delete b.stream_options;
-      res = await send();
+    const keys = getKeys();
+    const rotate = $('rotateKeys').checked && keys.length > 1;
+    const maxRetries = $('autoRetry').checked ? Math.max(0, Number($('maxRetries').value) || 0) : 0;
+    const targetUrl = endpoint();
+    const fetchUrl = targetWithRelay(targetUrl);
+
+    let res = null, attempt = 0, sentList = [], prep = null;
+
+    while (true) {
+      const key = keys.length ? keys[keyCursor % keys.length] : '';
+      const keyLabel = keys.length > 1 ? ` · Key ${(keyCursor % keys.length) + 1}/${keys.length}` : '';
+      if (rotate) keyCursor = (keyCursor + 1) % keys.length;
+
+      sentList = buildHeaders(key, true);
+      prep = prepareFetchHeaders(sentList);
+      setStatus((attempt ? `Retry ${attempt}/${maxRetries}` : 'Sending') + keyLabel, 'warn');
+
+      const sendOnce = () => fetch(fetchUrl, {
+        method: 'POST',
+        headers: prep.fetchHeaders,
+        body: JSON.stringify(b),
+        signal: ctrl.signal
+      });
+
+      res = await sendOnce();
+      if (res.status === 400 && b.stream_options && /stream_options/.test(await res.clone().text())) {
+        delete b.stream_options;
+        res = await sendOnce();
+      }
+
+      const retryable = [429, 502, 503, 504].includes(res.status);
+      if (retryable && attempt < maxRetries) {
+        const waitMs = (res.status === 429 && rotate && attempt < keys.length - 1)
+          ? 250 // immediate failover to next key in pool
+          : retryWaitMs(res, attempt);
+        attempt++;
+        await sleepAbortable(waitMs, ctrl.signal, rem => {
+          setStatus(`${res.status} · Retry ${attempt}/${maxRetries} in ${(rem / 1000).toFixed(1)}s`, 'warn');
+        });
+        continue;
+      }
+      break;
     }
-    setStatus(String(res.status), res.ok ? 'ok' : 'bad');
+
+    renderHeadersTab(targetUrl, sentList, prep, res);
+    setStatus(res.status + (attempt ? ` (${attempt} retry)` : ''), res.ok ? 'ok' : 'bad');
 
     if (!res.ok) {
       const text = await res.text();
@@ -390,14 +922,16 @@ async function run(e) {
 }
 const secs = ms => (ms / 1000).toFixed(2) + 's';
 
-/* ---------- model list ---------- */
+/* ---------- model list & relay ping ---------- */
 async function loadModels() {
   const btn = $('loadModels'), msg = $('modelMsg');
   if (!$('baseUrl').reportValidity()) return;
   btn.disabled = true; msg.textContent = 'Loading models…';
   try {
-    const h = headers(); delete h['Content-Type'];
-    const res = await fetch(apiRoot() + '/models' + (isAnthropic() ? '?limit=1000' : ''), { headers: h, signal: AbortSignal.timeout?.(20000) });
+    const key = getKeys()[0] || '';
+    const prep = prepareFetchHeaders(buildHeaders(key, false));
+    const url = targetWithRelay(apiRoot() + '/models' + (isAnthropic() ? '?limit=1000' : ''));
+    const res = await fetch(url, { headers: prep.fetchHeaders, signal: AbortSignal.timeout?.(20000) });
     if (!res.ok) throw new Error(`HTTP ${res.status}. ${tipFor(res.status, '')}`);
     const j = await res.json();
     const ids = (j.data || j.models || []).map(m => m.id || m.name).filter(Boolean).sort();
@@ -409,15 +943,32 @@ async function loadModels() {
   } finally { btn.disabled = false; }
 }
 
+async function pingRelay() {
+  const msg = $('relayMsg'), raw = $('relayUrl').value.trim();
+  if (!raw) return;
+  msg.textContent = 'Pinging relay…';
+  try {
+    const u = new URL(raw.replace('{url}', ''));
+    const res = await fetch(u.origin + '/ping', { signal: AbortSignal.timeout?.(5000) });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    msg.textContent = 'Relay reachable at ' + u.origin + '. All headers & CORS forwarding active.';
+    msg.className = 'hint';
+  } catch (err) {
+    msg.textContent = `Cannot reach relay (${err.message}). Start it with "node relay.mjs" or check the URL.`;
+    msg.className = 'hint warn';
+  }
+}
+
 /* ---------- UI events ---------- */
 function selectTab(name) {
   view = name;
   document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', t.dataset.view === name));
-  ['result','raw','curl'].forEach(v => $('v-' + v).hidden = v !== name);
+  ['result','headers','raw','curl'].forEach(v => $('v-' + v).hidden = v !== name);
 }
 document.querySelectorAll('.tab').forEach(t => t.onclick = () => { refresh(); selectTab(t.dataset.view); });
 $('form').addEventListener('submit', run);
 $('form').addEventListener('input', () => { save(); refresh(); });
+$('form').addEventListener('change', () => { save(); refresh(); });
 $('form').addEventListener('keydown', e => {
   if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); $('form').requestSubmit(); }
 });
@@ -432,7 +983,16 @@ $('toggleKey').onclick = () => {
   $('apiKey').type = hidden ? 'text' : 'password';
   $('toggleKey').textContent = hidden ? 'Hide' : 'Show';
 };
+$('addHeader').onclick = () => addHeaderRow();
+$('clearHeaders').onclick = () => { customHeaders = []; renderHeaders(); save(); refresh(); };
+$('pasteHeaders').onclick = () => { $('rawHeaderBox').hidden = !$('rawHeaderBox').hidden; };
+$('cancelRawHeaders').onclick = () => { $('rawHeaderBox').hidden = true; };
+$('applyRawHeaders').onclick = () => {
+  try { parseRawHeaders($('rawHeaderInput').value); $('rawHeaderInput').value = ''; $('rawHeaderBox').hidden = true; }
+  catch (err) { alert('Could not parse headers: ' + err.message); }
+};
 $('loadModels').onclick = loadModels;
+$('testRelay').onclick = pingRelay;
 $('stop').onclick = () => controller?.abort();
 $('clear').onclick = () => { if (!controller) { resetOutput(); selectTab('result'); } };
 $('copy').onclick = async () => {
@@ -444,8 +1004,32 @@ $('copy').onclick = async () => {
   setTimeout(() => $('copy').textContent = 'Copy', 1400);
 };
 
+// Relay script modal
+$('relayCodeBox').textContent = NODE_RELAY_SCRIPT;
+$('openRelayModal').onclick = () => $('relayDialog').showModal();
+$('closeRelayModal').onclick = () => $('relayDialog').close();
+$('copyNodeRelay').onclick = async () => {
+  $('relayCodeBox').textContent = NODE_RELAY_SCRIPT;
+  try { await navigator.clipboard.writeText(NODE_RELAY_SCRIPT); $('copyNodeRelay').textContent = 'Copied!'; } catch {}
+  setTimeout(() => $('copyNodeRelay').textContent = 'Copy Node.js relay (relay.mjs)', 1400);
+};
+$('copyCfRelay').onclick = async () => {
+  $('relayCodeBox').textContent = CF_RELAY_SCRIPT;
+  try { await navigator.clipboard.writeText(CF_RELAY_SCRIPT); $('copyCfRelay').textContent = 'Copied!'; } catch {}
+  setTimeout(() => $('copyCfRelay').textContent = 'Copy Cloudflare Worker', 1400);
+};
+$('enableLocalRelay').onclick = () => {
+  $('useRelay').checked = true;
+  $('relayUrl').value = 'http://127.0.0.1:8787/?url=';
+  $('netDetails').open = true;
+  $('relayDialog').close();
+  save(); refresh(); renderHeaders();
+};
+
 restore();
+renderHeaders();
 refresh();
 </script>
 </body>
 </html>
+
